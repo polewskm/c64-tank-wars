@@ -7,7 +7,7 @@
 Builds every iteration's C64 programs and disk image into artifacts/.
 
 .DESCRIPTION
-Each version folder under iterations/, such as iterations/v1 (ADR-1005), builds into its own folder under artifacts/:
+Each version folder under src/, such as src/v1 (ADR-1005), builds into its own folder under artifacts/:
 64tass assembles asm/tankwars.asm into artifacts/<folder>/tankwars.prg, tools/basic-tokenize.mjs tokenizes the
 BASIC V2 listing basic/tankwars.bas into artifacts/<folder>/tankwars-basic.prg, and tools/d64-write.mjs writes both to
 artifacts/<folder>/tankwars.d64 (ADR-1001). A source a folder doesn't have is skipped.
@@ -66,17 +66,17 @@ Find-Node
 $folders = @(node (Join-Path $root 'tools/iterations.mjs') | ConvertFrom-Json)
 if ($Iteration) {
     if ($folders -notcontains $Iteration) {
-        throw "iterations/$Iteration doesn't exist; the folders are: $($folders -join ', ')."
+        throw "src/$Iteration doesn't exist; the folders are: $($folders -join ', ')."
     }
     $folders = @($Iteration)
 }
 if ($folders.Count -eq 0) {
-    Write-Output 'Nothing to build yet: iterations/ has no version folders.'
+    Write-Output 'Nothing to build yet: src/ has no version folders.'
     return
 }
 
 foreach ($folder in $folders) {
-    $source = Join-Path $root "iterations/$folder"
+    $source = Join-Path $root "src/$folder"
     $out = Join-Path $artifacts $folder
     $asm = Join-Path $source 'asm/tankwars.asm'
     $basic = Join-Path $source 'basic/tankwars.bas'
@@ -101,7 +101,7 @@ foreach ($folder in $folders) {
     }
 
     if ($disk.Count -eq 0) {
-        throw "iterations/$folder has neither asm/tankwars.asm nor basic/tankwars.bas."
+        throw "src/$folder has neither asm/tankwars.asm nor basic/tankwars.bas."
     }
     node (Join-Path $root 'tools/d64-write.mjs') (Join-Path $out 'tankwars.d64') "TANK WARS $folder" 'TW' @disk
 }

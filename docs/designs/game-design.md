@@ -115,7 +115,7 @@ while it is pushed the keyboard is ignored and its buffer emptied, which stops i
 
 ### Build and release
 
-Each iteration is a major version with a folder of its own, `iterations/v<major>`, holding its `basic/tankwars.bas`
+Each iteration is a major version with a folder of its own, `src/v<major>`, holding its `basic/tankwars.bas`
 and `asm/tankwars.asm` ([D6](#decisions)); fixes and small additions are patch and minor releases made in place.
 `./build/build.ps1` builds every folder into `artifacts/<folder>/`: 64tass assembles `tankwars.prg`,
 `tools/basic-tokenize.mjs` tokenizes `tankwars-basic.prg`, and `tools/d64-write.mjs` writes both to `tankwars.d64`
@@ -153,9 +153,10 @@ The programs themselves run offline on an 8-bit computer and handle no data from
 - **D5.** Assembly draws terrain on a hi-res bitmap from a per-pixel height map; BASIC draws it with characters; both
   use sprites for tanks, shells and explosions.
   [ADR-1004](../decisions/1004-bitmap-terrain-in-assembly-character-terrain-in-basic-sprites-for-the-rest.md).
-- **D6.** Each iteration is a major version with its folder in `iterations/`; patch and minor releases change it in
+- **D6.** Each iteration is a major version with its folder in `src/`; patch and minor releases change it in
   place, and a minor version gets a folder only when asked for.
-  [ADR-1005](../decisions/1005-each-iteration-is-a-major-version-with-a-folder-of-its-own.md).
+  [ADR-1005](../decisions/1005-each-iteration-is-a-major-version-with-a-folder-of-its-own.md), with the folders under `src/`
+  ([ADR-1006](../decisions/1006-iteration-folders-live-under-src.md)).
 
 ## Open Questions
 
@@ -168,7 +169,7 @@ The programs themselves run offline on an 8-bit computer and handle no data from
 
 ## Rollout and Phases
 
-Each phase is an epic, a major version and a folder in [iterations/](../../iterations/README.md).
+Each phase is an epic, a major version and a folder in [src/](../../src/README.md).
 
 1. [#2](https://github.com/polewskm/c64-tank-wars/issues/2) Walking skeleton (v1.0.0): the duel on flat ground, the
    build and the release pipeline.

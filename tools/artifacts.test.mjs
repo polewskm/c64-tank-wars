@@ -1,7 +1,7 @@
 // Copyright © Marcin Polewski
 // SPDX-License-Identifier: MIT
 
-// Checks the files ./build/build.ps1 wrote to artifacts/<folder>/, for each version folder under iterations/.
+// Checks the files ./build/build.ps1 wrote to artifacts/<folder>/, for each version folder under src/.
 
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -14,8 +14,8 @@ import { listIterations } from './iterations.mjs';
 const root = join(import.meta.dirname, '..');
 
 for (const { name } of listIterations(root)) {
-  const asmSource = join(root, 'iterations', name, 'asm/tankwars.asm');
-  const basicSource = join(root, 'iterations', name, 'basic/tankwars.bas');
+  const asmSource = join(root, 'src', name, 'asm/tankwars.asm');
+  const basicSource = join(root, 'src', name, 'basic/tankwars.bas');
   const artifact = (file) => {
     const path = join(root, 'artifacts', name, file);
     assert.ok(existsSync(path), `artifacts/${name}/${file} is missing: run ./build/build.ps1 first`);

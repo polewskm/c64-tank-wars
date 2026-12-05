@@ -51,11 +51,12 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   `asm/tankwars.asm` (64tass) gain the same features in the same iteration ([ADR-1000](docs/decisions/1000-the-game-is-written-in-basic-v2-and-6502-assembly-side-by-side.md)).
   [docs/designs/game-design.md](docs/designs/game-design.md) is the design both follow: memory maps, physics constants,
   controls. Change it in the same pull request as a change to any of them.
-- **Iterations.** Each iteration is an epic (label `epic`), a major version and a folder, `iterations/v<major>`; its
+- **Iterations.** Each iteration is an epic (label `epic`), a major version and a folder, `src/v<major>`; its
   stories are its sub-issues. Fixes are patch releases and small additions minor ones, made in place in their major
-  version's folder; `iterations/v<major>.<minor>` exists only when asked for, and holds that minor version onwards
-  ([ADR-1005](docs/decisions/1005-each-iteration-is-a-major-version-with-a-folder-of-its-own.md)). A new iteration's first
-  step copies the newest folder to the next major version and adds it to [iterations/README.md](iterations/README.md);
+  version's folder; `src/v<major>.<minor>` exists only when asked for, and holds that minor version onwards
+  ([ADR-1005](docs/decisions/1005-each-iteration-is-a-major-version-with-a-folder-of-its-own.md),
+  [ADR-1006](docs/decisions/1006-iteration-folders-live-under-src.md)). `src/` holds only version folders. A new iteration's first
+  step copies the newest folder to the next major version and adds it to [src/README.md](src/README.md);
   earlier folders change only for their own patch releases. Split the next epic with `/decompose-issue` only when its
   turn comes, using what the last iteration taught.
 - **Issue types.** This repository is owned by a user, whose issue types are Task, Bug and Feature: an Epic is a
@@ -73,7 +74,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   (`x64sc -autostart artifacts/v1/tankwars.d64`, `-ntsc` or `-pal`) or, when the session has it, the `c64` MCP server, a
   VICE with a build server: write the sources into its library, build and run them there, look with `screenshot`, and
   play with `hold_joystick` (a held state; short `joystick` taps can be missed) and `type_text` for keys. Its
-  `tokenize_basic` is VICE's petcat: its bytes for `iterations/v1/basic/tankwars.bas` match `artifacts/v1/tankwars-basic.prg`.
+  `tokenize_basic` is VICE's petcat: its bytes for `src/v1/basic/tankwars.bas` match `artifacts/v1/tankwars-basic.prg`.
 - **Journal.** [docs/journal.md](docs/journal.md) keeps, per iteration, the prompts that steered it and what it taught,
   so the project's progress can be followed and reproduced. Add to it in each iteration's last pull request. A lesson
   that is a rule goes into this file or an ADR as well.

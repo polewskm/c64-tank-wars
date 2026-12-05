@@ -15,8 +15,8 @@ Kenny Morse's Tank Wars (1990), written from scratch for the Commodore 64, twice
 - **BASIC V2**, the C64's own BASIC: readable and typeable, at BASIC's pace.
 - **6502 assembly** for 64tass: smooth, pixel-fine.
 
-Every version so far is in [iterations/](iterations/README.md), one folder per iteration, each a whole game in both
-languages with its screenshots: [v1](iterations/v1/README.md) is the duel on flat ground.
+Every version so far is in [src/](src/README.md), one folder per iteration, each a whole game in both
+languages with its screenshots: [v1](src/v1/README.md) is the duel on flat ground.
 
 Both run on any stock C64, PAL or NTSC: VICE, web emulators that load a `.prg` or `.d64`, and the C64 Ultimate. A
 joystick in either port or the keyboard controls whoever's turn it is.
@@ -41,7 +41,7 @@ versions, and each program on its own as a `.prg`.
 Hit the other tank to win.
 ## Iterations
 
-The game grows one playable iteration at a time, each a major version with its folder in [iterations/](iterations/README.md): a duel on flat ground first, then terrain, wind, the
+The game grows one playable iteration at a time, each a major version with its folder in [src/](src/README.md): a duel on flat ground first, then terrain, wind, the
 computer opponent and demo mode, sound and weather. [ROADMAP.md](ROADMAP.md) lists them with their epics,
 [docs/designs/game-design.md](docs/designs/game-design.md) is the design, and [docs/journal.md](docs/journal.md) tells the
 story so far: the prompts that steered each iteration and what it taught.

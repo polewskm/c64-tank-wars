@@ -26,7 +26,7 @@ test('a minor folder takes over from its minor version', () => {
 });
 
 test('a version with no folder is an error', () => {
-  assert.throws(() => folderFor('3.0.0', sortFolders(['v1', 'v2'])), /add iterations\/v3/);
+  assert.throws(() => folderFor('3.0.0', sortFolders(['v1', 'v2'])), /add src\/v3/);
   assert.throws(() => folderFor('1.0', sortFolders(['v1'])), /isn't a version/);
 });
 
@@ -38,5 +38,5 @@ test('names other than vN and vN.M are refused', () => {
 
 test('two folders for one version, or a minor folder without its major, are refused', () => {
   assert.throws(() => sortFolders(['v1', 'v1.0']), /same version/);
-  assert.throws(() => sortFolders(['v1.4']), /no iterations\/v1 before it/);
+  assert.throws(() => sortFolders(['v1.4']), /no src\/v1 before it/);
 });
