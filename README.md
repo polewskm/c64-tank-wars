@@ -31,6 +31,11 @@ versions, and each program on its own as a `.prg`.
   then `RUN` for BASIC (it takes a few seconds to draw its tanks).
 - **C64 Ultimate:** copy the `.d64` or a `.prg` to a USB stick and run it from the Ultimate's menu.
 - **Web emulators** that load a `.prg` or `.d64` from your computer run it too.
+- **In a browser:** `./build/build.ps1` also builds the web version into `artifacts/site/`, and
+  `node tools/serve.mjs` serves it at <http://127.0.0.1:8064/>, each version folder at its own path, such as
+  <http://127.0.0.1:8064/v1/>. The assembly version starts at once on the MEGA65 project's free Open ROMs; the
+  BASIC version and the disk start once you give the page your own Commodore KERNAL, BASIC, character and 1541
+  ROM files, which stay in your browser. Click the C64's screen and play with the keys below.
 
 | Action | Joystick (either port) | Keyboard |
 | --- | --- | --- |
@@ -56,6 +61,7 @@ Run from the repository root in PowerShell 7.6 or later:
 |---|---|
 | Build | `./build/build.ps1` |
 | Test | `./build/test.ps1` |
+| Preview the web version | `./build/build.ps1`, then `node tools/serve.mjs` |
 
 ## AI-Assisted Workflow
 
@@ -89,3 +95,7 @@ The workflow files come from a Copier template, which owns them: never edit `.te
 ## License
 
 C64 Tank Wars is licensed under the [MIT License](LICENSE.txt).
+
+The web version's emulator, [vc64web](vendor/vc64web/README.md), is under the GPL-3.0, and the
+[Open ROMs](vendor/open-roms/README.md) it starts with under the LGPL-3.0, each vendored unmodified with its
+licence.
