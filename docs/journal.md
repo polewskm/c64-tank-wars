@@ -66,3 +66,41 @@ assembler the homelab's online IDE already supports, the better one if it has bo
   ([ADR-1001](decisions/1001-64tass-and-nodejs-build-every-program-and-disk.md)).
 - The homelab's build server runs 64tass 1.60, which computes trigonometry tables at assembly time
   (`.byte round(176*cos(rad(i)))` in a `.for` loop) and list expressions such as `range(200)`.
+
+## Iteration 1: the walking skeleton (2026-12-05)
+
+Epic [#2](https://github.com/polewskm/c64-tank-wars/issues/2), stories #11 to #14.
+
+### Prompts
+
+> fyi, i cant merge this because of failing checks: https://github.com/polewskm/c64-tank-wars/pull/15
+
+> hah, a thought, can we also ship (in some iteration), a playable online web version that is hosted on github pages?
+
+The web version joined [#9](https://github.com/polewskm/c64-tank-wars/issues/9), with its two decisions first: which
+emulator to embed, and which ROMs it may boot, since Commodore's aren't freely redistributable.
+
+### What was built
+
+- The duel on flat ground, twice: [6502 assembly](../src/asm/tankwars.asm) (a hi-res bitmap, 3 KB) and
+  [BASIC V2](../src/basic/tankwars.bas) (characters, 83 lines). Both draw the tank sprite with its barrel at every angle
+  step at start-up, fly the shell with the same constants, and hit the far tank at 45 degrees and power 76.
+- `./build/build.ps1`, a Node.js [BASIC tokenizer](../tools/basic-tokenize.mjs) and [disk writer](../tools/d64-write.mjs),
+  CI that installs 64tass, and a workflow that attaches the programs and disk to every release.
+- Tried on the homelab's VICE through its MCP server and API: PAL and NTSC, both joystick ports, the cursor keys,
+  RETURN, a hit and a miss in each version, and autostarting the disk through the emulated 1541.
+
+### Lessons
+
+- The template's CI runs `./build/build.ps1` and `./build/test.ps1` from the first commit, so the first pull request
+  failed until it added them; they now say "nothing to build yet" when there are no sources.
+- The template's baseline turns on immutable releases, which refuse files attached after publishing; a project whose
+  workflow attaches release files turns them off (the template's ADR-0028) and drops `SECURITY.md`'s paragraph on them.
+- 64tass's `size(label)` measures only the label's own line: the tank hull's six-line table copied three bytes, and the
+  tanks showed only their barrels ([AGENTS.md](../AGENTS.md#conventions)).
+- BASIC V2 manages about 16 loops of the flight a second, so a shot took five seconds. Taking three steps a loop, with
+  the start speed corrected by three times gravity, keeps the exact path at a third of the time
+  ([design](designs/game-design.md#basic-v2-version)).
+- The project's tokenizer and VICE's petcat (behind the homelab's `tokenize_basic`) produce identical bytes for the
+  listing: a cheap cross-check whenever the tokenizer changes.
+- The line-length check earns its keep: two lines were over 80 characters, which a real C64's editor couldn't edit.

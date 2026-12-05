@@ -61,12 +61,14 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - **BASIC listings** are petcat-style text: lower-case keywords, `{codes}` inside strings, one numbered line per line,
   each line at most 80 characters as `LIST` shows it, so it can be edited on a real C64.
 - **Assembly** is 64tass syntax. Guard each memory region's end with `.cerror`, and keep the memory map in the design
-  in step with the code.
+  in step with the code. `size(label)` covers only the line the label is on: measure a table of several lines with an
+  end label (`body_end - body`).
 - **Machines.** A change is tried on a PAL and an NTSC C64 before it lands
   ([ADR-1002](docs/decisions/1002-the-game-targets-a-stock-c64-pal-or-ntsc.md)): any VICE
   (`x64sc -autostart artifacts/tankwars.d64`, `-ntsc` or `-pal`) or, when the session has it, the `c64` MCP server, a
   VICE with a build server: write the sources into its library, build and run them there, look with `screenshot`, and
-  play with `joystick` and `press_keys`.
+  play with `hold_joystick` (a held state; short `joystick` taps can be missed) and `type_text` for keys. Its
+  `tokenize_basic` is VICE's petcat: its bytes for `src/basic/tankwars.bas` match `artifacts/tankwars-basic.prg`.
 - **Journal.** [docs/journal.md](docs/journal.md) keeps, per iteration, the prompts that steered it and what it taught,
   so the project's progress can be followed and reproduced. Add to it in each iteration's last pull request. A lesson
   that is a rule goes into this file or an ADR as well.

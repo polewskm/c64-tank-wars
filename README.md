@@ -12,12 +12,30 @@ Two tanks face each other across a landscape. On your turn, set the barrel's ang
 watch the shell arc under gravity and, in later iterations, the wind. Hit the other tank to win. It is a tribute to
 Kenny Morse's Tank Wars (1990), written from scratch for the Commodore 64, twice:
 
-- **BASIC V2**, the C64's own BASIC, in `src/basic/`: readable and typeable, at BASIC's pace.
-- **6502 assembly** for 64tass, in `src/asm/`: smooth, pixel-fine.
+- **BASIC V2**, the C64's own BASIC, in [src/basic/](src/basic/): readable and typeable, at BASIC's pace.
+- **6502 assembly** for 64tass, in [src/asm/](src/asm/): smooth, pixel-fine.
 
 Both run on any stock C64, PAL or NTSC: VICE, web emulators that load a `.prg` or `.d64`, and the C64 Ultimate. A
 joystick in either port or the keyboard controls whoever's turn it is.
 
+## Play It
+
+Each [release](https://github.com/polewskm/c64-tank-wars/releases) carries the disk `tankwars-<tag>.d64`, such as `tankwars-v0.1.0.d64`, with both
+versions, and each program on its own as a `.prg`.
+
+- **VICE:** `x64sc -autostart tankwars-v0.1.0.d64` starts the assembly version; or drag the file onto its window.
+- **From the disk, on any C64:** `LOAD"TANK WARS",8,1` then `RUN` for the assembly version, `LOAD"TANK WARS BASIC",8`
+  then `RUN` for BASIC (it takes a few seconds to draw its tanks).
+- **C64 Ultimate:** copy the `.d64` or a `.prg` to a USB stick and run it from the Ultimate's menu.
+- **Web emulators** that load a `.prg` or `.d64` from your computer run it too.
+
+| Action | Joystick (either port) | Keyboard |
+| --- | --- | --- |
+| Barrel left / right | left / right | cursor left / right |
+| More / less power | up / down | cursor up / down |
+| Fire | fire button | RETURN or SPACE |
+
+Hit the other tank to win.
 ## Iterations
 
 The game grows one playable iteration at a time, each a release: a duel on flat ground first, then terrain, wind, the

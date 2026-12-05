@@ -1,6 +1,6 @@
 # Design: C64 Tank Wars
 
-- **Status:** Accepted
+- **Status:** In progress (phase 1 of 9)
 - **Date:** 2026-12-05
 - **Issue:** [#2](https://github.com/polewskm/c64-tank-wars/issues/2) and the epics after it
 - **Authors:** Marcin Polewski
@@ -93,7 +93,13 @@ quadrant picks the signs. BASIC does the same arithmetic in floating point.
   fill a cell from the bottom, two 4-pixel half-columns per character, from a height map of 80 columns.
 - **Barrel:** 13 frames (every 15 degrees) are drawn into sprite memory with `SIN` and `COS` at start-up, which takes a
   few seconds and says so.
-- **Speed:** each flight step is a handful of statements, roughly 100 steps a second.
+- **Screen:** a blue background with the ROM characters: the status line in the current player's colour, the ground two
+  rows of reversed spaces, green over brown.
+- **Speed:** BASIC runs about 16 loops of the flight a second, so each loop takes three of the assembly version's steps:
+  the velocity is tripled, gravity multiplied by nine, and the vertical start speed raised by three times gravity,
+  which puts the shell on exactly the assembly version's path at every third step. A shell then moves up to 13 pixels a
+  loop, more than a tank is tall, so any position at or below the top of a tank's box, within 9 pixels of its centre,
+  hits it.
 
 ### Controls
 
