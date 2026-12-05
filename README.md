@@ -2,13 +2,28 @@
 
 A Tank Wars (1990) style artillery duel for the Commodore 64, in BASIC V2 and 6502 assembly, grown one playable iteration at a time.
 
-[//]: # "Badges: to show the CI status, add this line below, with the repository's owner and name:"
-[//]: # "[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)"
-[//]: # "Badges: to show the OpenSSF Scorecard, add this line below, with the repository's owner and name:"
-[//]: # "[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/OWNER/REPO/badge)](https://scorecard.dev/viewer/?uri=github.com/OWNER/REPO)"
-[//]: # "Badges: once the project is registered at bestpractices.dev, record its number as docs/best-practices-criteria.md says, then add the OpenSSF Best Practices badge that page shows."
+[![CI](https://github.com/polewskm/c64-tank-wars/actions/workflows/ci.yml/badge.svg)](https://github.com/polewskm/c64-tank-wars/actions/workflows/ci.yml)
 
 This repository is public for transparency and doesn't take outside contributions, as [CONTRIBUTING.md](CONTRIBUTING.md) says.
+
+## The Game
+
+Two tanks face each other across a landscape. On your turn, set the barrel's angle and the shot's power, fire, and
+watch the shell arc under gravity and, in later iterations, the wind. Hit the other tank to win. It is a tribute to
+Kenny Morse's Tank Wars (1990), written from scratch for the Commodore 64, twice:
+
+- **BASIC V2**, the C64's own BASIC, in `src/basic/`: readable and typeable, at BASIC's pace.
+- **6502 assembly** for 64tass, in `src/asm/`: smooth, pixel-fine.
+
+Both run on any stock C64, PAL or NTSC: VICE, web emulators that load a `.prg` or `.d64`, and the C64 Ultimate. A
+joystick in either port or the keyboard controls whoever's turn it is.
+
+## Iterations
+
+The game grows one playable iteration at a time, each a release: a duel on flat ground first, then terrain, wind, the
+computer opponent and demo mode, sound and weather. [ROADMAP.md](ROADMAP.md) lists them with their epics,
+[docs/designs/game-design.md](docs/designs/game-design.md) is the design, and [docs/journal.md](docs/journal.md) tells the
+story so far: the prompts that steered each iteration and what it taught.
 
 ## Development
 

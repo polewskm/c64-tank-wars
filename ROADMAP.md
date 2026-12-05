@@ -3,8 +3,6 @@
 What C64 Tank Wars intends to do over the next year. Open issues hold the detail and the current state; this page
 is the direction. It is reviewed at least once a year and when a release changes it.
 
-[//]: # "Maintainers: replace the prompts with the project's own plans, and review this page at least once a year."
-
 ## Scope
 
 C64 Tank Wars covers what [README.md](README.md) describes. A feature outside that starts as an issue, where the
@@ -12,17 +10,26 @@ maintainers say whether it fits.
 
 ## Next Twelve Months
 
-[//]: # "Maintainers: list what the project plans to do in the next twelve months, one bullet each, linking its epic rather than listing its stories."
+Each iteration is an epic and a playable release; [docs/designs/game-design.md](docs/designs/game-design.md) holds the
+design they share.
 
+- **Walking skeleton** (v0.1.0): the duel on flat ground in BASIC and assembly, built and released by CI
+  ([#2](https://github.com/polewskm/c64-tank-wars/issues/2)).
+- **Terrain and the setup screen** (v0.2.0): generated hills and mountains, craters, health
+  ([#3](https://github.com/polewskm/c64-tank-wars/issues/3)).
+- **Wind** (v0.3.0) ([#4](https://github.com/polewskm/c64-tank-wars/issues/4)).
+- **Computer opponent and demo mode** (v0.4.0) ([#5](https://github.com/polewskm/c64-tank-wars/issues/5)).
+- **Sound** (v0.5.0) ([#6](https://github.com/polewskm/c64-tank-wars/issues/6)).
+- **Weather** (v0.6.0) ([#7](https://github.com/polewskm/c64-tank-wars/issues/7)).
+- **XC=BASIC version** ([#8](https://github.com/polewskm/c64-tank-wars/issues/8)).
+- **Play anywhere**: a disk menu, web emulators and the C64 Ultimate
+  ([#9](https://github.com/polewskm/c64-tank-wars/issues/9)).
+- **Weapons, money and more players** ([#10](https://github.com/polewskm/c64-tank-wars/issues/10)).
 - **Supply chain.** Keep external inputs pinned and current
-  ([ADR-0008](docs/decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)),
-  and raise the OpenSSF Scorecard score where the repository controls it
-  ([ADR-0020](docs/decisions/project-template/0020-github-projects-are-scored-by-openssf-scorecard.md)).
-- **OpenSSF Best Practices.** Reach the silver level, which needs a second owner for continuity
-  ([GOVERNANCE.md](GOVERNANCE.md#continuity), [docs/best-practices-badge.md](docs/best-practices-badge.md)).
+  ([ADR-0008](docs/decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)).
 
 ## Not Planned
 
-[//]: # "Maintainers: list what the project rules out, and why."
-
-- Nothing is ruled out yet.
+- Copying the original game's code, graphics or text: this is a tribute, written from scratch.
+- Memory expansions, fast loaders or cartridges: the game runs on a stock C64
+  ([ADR-1002](docs/decisions/1002-the-game-targets-a-stock-c64-pal-or-ntsc.md)).
