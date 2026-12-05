@@ -17,6 +17,8 @@ a local copy of the site:
   whose WebAssembly lacks exception references to `https://vc64web.github.io/legacy/`.
 - Its `message` handler runs any script a parent window posts (`{cmd: "script"}`) without checking who sent it: a
   page on another origin that framed the emulator read the emulator's `localStorage`.
+- A page on another origin that framed the game's page, or opened the emulator's page in a window, reached the
+  emulator just the same, because its parent was the game's page, or it had none.
 - It keeps each ROM it is given, through its dialog or the `load` message, in `localStorage` as base64, under
   `kernal_rom.bin`, `basic_rom.bin`, `char_rom.bin` and `vc1541_rom.bin`, replacing the one it held.
 - With its menu hidden, as ADR-1007 has it, the visitor can't open its ROM dialog; and the dialog, closed without all
@@ -32,7 +34,7 @@ a local copy of the site:
 1. `vendor/vc64web/` stays a copy of its pinned commits, without `sw.js`. `tools/site-build.mjs` writes the site's
    `vc64web/index.html` from it with three changes, each an exact text that occurs once, or the build fails:
    - after `<!doctypehtml>`, a comment saying what changed and when (GPL-3.0 section 5a), and a script that stops
-     loading and goes to `about:blank` inside a page from another origin;
+     loading and goes to `about:blank` when any page above it, or the page that opened it, is from another origin;
    - the `cloud.umami.is` script left out;
    - the redirect to `vc64web.github.io/legacy/` left out, so a browser too old for vc64web stays on the site.
 2. The game's page asks the visitor for their KERNAL, BASIC, character and 1541 ROM files, and hands them to the

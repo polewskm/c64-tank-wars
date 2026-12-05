@@ -20,6 +20,6 @@ The C64 emulator the web version runs in: vc64web, the web port of VirtualC64, v
 
 `tools/site-build.mjs` changes the copy of `index.html` it puts on the site, and marks it with a notice, as
 [ADR-1011](../../docs/decisions/1011-the-sites-vc64web-page-stays-on-the-site-and-the-games-page-takes-the-visitors-roms.md)
-records: it stops loading inside another site's page, and leaves out an analytics script from `cloud.umami.is` and
-the redirect to `vc64web.github.io/legacy/` for browsers too old for vc64web, so the page loads nothing from another
-site. This folder's copy is unchanged.
+records: it stops loading when another site's page frames or opens it, and leaves out an analytics script from
+`cloud.umami.is` and the redirect to `vc64web.github.io/legacy/` for browsers too old for vc64web, so the page loads
+nothing from another site. This folder's copy is unchanged.

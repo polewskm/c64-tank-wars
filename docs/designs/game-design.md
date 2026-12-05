@@ -138,7 +138,7 @@ serves the site at `http://127.0.0.1:8064/`.
 | A tampered build tool changes the released programs | 64tass comes from the distribution's package manager in CI; the Node.js tools use only Node's built-in modules; actions are pinned by commit (the template's ADR-0008) | Trust in the distribution's 64tass package |
 | A released file differs from its sources | Releases attach only what CI built from the tagged commit | None beyond the above |
 | The web version reports visits to another site or leaves it | The build serves vc64web's page without its analytics script and its redirect to another site, and `./build/test.ps1` fails on an outside script, stylesheet or redirect in it, or on any outside URL in the game's pages ([D11](#decisions)) | vc64web's hidden menu holds a CSDb browser and an Open ROMs download that reach `csdb.dk` and `mega65.github.io` if a visitor opens it |
-| Another site frames the emulator and runs code in this site's origin through vc64web's `script` message | The site's copy of vc64web's page stops loading inside a page from another origin ([D11](#decisions)) | Every GitHub Pages site of the `polewskm` account shares the origin `polewskm.github.io`, so its pages can frame the emulator and read what it keeps |
+| Another site frames the emulator and runs code in this site's origin through vc64web's `script` message | The site's copy of vc64web's page stops loading when any page above it, or the page that opened it, is from another origin ([D11](#decisions)) | Every GitHub Pages site of the `polewskm` account shares the origin `polewskm.github.io`, so its pages can frame the emulator and read what it keeps |
 | A vendored file differs from its pinned commit | `tools/vendor.mjs` checks each download against the commit's git blob hash, and `./build/test.ps1` checks every vendored file against `vendored.json` ([D7](#decisions)) | Trust in the upstream repositories at their pinned commits; Dependabot can't see vendored files, so a weekly check keeps them current |
 | A Commodore ROM ends up on the site | Only Open ROMs are vendored, and `./build/test.ps1` fails on any file on the site the build doesn't put there ([D8](#decisions)) | None |
 | The visitor's own ROMs leak | The page hands them only to the emulator, which keeps them in the browser's `localStorage`; nothing uploads them | Any page on `polewskm.github.io` can read them, as above |
@@ -188,8 +188,8 @@ handles only the ROM files a visitor picks.
 - **D10.** Each version folder's `menu/menu.bas`, a BASIC V2 listing, is its disk's first file and starts the pick by
   printing `LOAD` and `RUN` and filling the keyboard buffer.
   [ADR-1010](../decisions/1010-each-disk-starts-with-a-basic-v2-menu-from-its-version-folder.md).
-- **D11.** The site's copy of vc64web's page loads nothing from another site and stops inside another site's
-  page, and the game's page takes the visitor's ROMs and hands them to the emulator.
+- **D11.** The site's copy of vc64web's page loads nothing from another site and stops when another site's page
+  frames or opens it, and the game's page takes the visitor's ROMs and hands them to the emulator.
   [ADR-1011](../decisions/1011-the-sites-vc64web-page-stays-on-the-site-and-the-games-page-takes-the-visitors-roms.md).
 
 ## Open Questions

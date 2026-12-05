@@ -21,11 +21,14 @@ export const PROGRAMS = [
   { file: 'tankwars.d64', label: 'Disk', roms: 'commodore' },
 ];
 
-export const FRAME_GUARD = 'if(window.top!==window.self)try{if(window.parent.location.origin!==' +
-  'window.location.origin)throw 0}catch(e){window.stop();window.location.replace("about:blank")}';
+export const FRAME_GUARD = '!function(){try{' +
+  'for(var w=window;w.parent!==w;w=w.parent)if(w.parent.location.origin!==window.location.origin)throw 0;' +
+  'if(window.opener&&window.opener.location.origin!==window.location.origin)throw 0}' +
+  'catch(e){window.stop();window.location.replace("about:blank")}}()';
 
 export const CHANGE_NOTICE = "Changed on 2026-12-05 by C64 Tank Wars's tools/site-build.mjs (GPL-3.0 section 5a): " +
-  "this copy stops loading inside another site's page, and leaves out an analytics script and the redirect to " +
+  "this copy stops loading when another site's page frames or opens it, and leaves out an analytics script and the " +
+  "redirect to " +
   "vc64web's legacy build. README.md, beside this file, names the unchanged file and its source.";
 
 export const EMULATOR_PAGE_CHANGES = [

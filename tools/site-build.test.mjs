@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { adaptEmulatorPage, FRAME_GUARD, renderPage } from './site-build.mjs';
 
 const root = join(import.meta.dirname, '..');
@@ -16,6 +17,51 @@ test('the emulator page is guarded and loads nothing from another site', () => {
   assert.ok(html.includes(FRAME_GUARD));
   assert.ok(!html.includes('cloud.umami.is'));
   assert.ok(!html.includes('vc64web.github.io/legacy'));
+});
+
+function fake(origin, parent, opener = null) {
+  const w = {
+    opener,
+    stopped: false,
+    replaced: null,
+    stop() { this.stopped = true; },
+    location: {
+      get origin() {
+        if (origin === 'https://site.example') return origin;
+        throw new Error('SecurityError');
+      },
+      replace(url) { w.replaced = url; },
+    },
+  };
+  w.parent = parent ?? w;
+  return w;
+}
+
+test('the frame guard blanks the page unless every ancestor and the opener are on the site', () => {
+  const site = 'https://site.example';
+  const other = 'https://other.example';
+  const run = (w) => {
+    runInNewContext(FRAME_GUARD, { window: w });
+    return w;
+  };
+  for (const w of [
+    fake(site, fake(other)),
+    fake(site, fake(site, fake(other))),
+    fake(site, undefined, fake(other)),
+  ]) {
+    run(w);
+    assert.equal(w.replaced, 'about:blank');
+    assert.ok(w.stopped);
+  }
+  for (const w of [
+    fake(site),
+    fake(site, fake(site)),
+    fake(site, undefined, fake(site)),
+  ]) {
+    run(w);
+    assert.equal(w.replaced, null);
+    assert.ok(!w.stopped);
+  }
 });
 
 test('adaptEmulatorPage throws when a change finds nothing', () => {
