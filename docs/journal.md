@@ -90,13 +90,22 @@ without folders of their own, folders named `iterations/v1`, and the choice of a
 Iteration 1 became v1.0.0, so the project skips 0.x
 ([ADR-1005](decisions/1005-each-iteration-is-a-major-version-with-a-folder-of-its-own.md)).
 
+After v1.0.0 shipped:
+
+> hmm, im torn about the top level `iterations` folder vs `src` folder. i prefer src for consistency but still want to
+> maintain the concept of iterations, so do you think it would be okay to just rename iterations to src and still
+> continue the concept of versioned iteration folders?
+
+The folders moved to `src/v1` and onwards, the scheme unchanged
+([ADR-1006](decisions/1006-iteration-folders-live-under-src.md)).
+
 The web version joined [#9](https://github.com/polewskm/c64-tank-wars/issues/9), with its two decisions first: which
 emulator to embed, and which ROMs it may boot, since Commodore's aren't freely redistributable.
 
 ### What was built
 
-- The duel on flat ground, twice: [6502 assembly](../iterations/v1/asm/tankwars.asm) (a hi-res bitmap, 3 KB) and
-  [BASIC V2](../iterations/v1/basic/tankwars.bas) (characters, 83 lines). Both draw the tank sprite with its barrel at every angle
+- The duel on flat ground, twice: [6502 assembly](../src/v1/asm/tankwars.asm) (a hi-res bitmap, 3 KB) and
+  [BASIC V2](../src/v1/basic/tankwars.bas) (characters, 83 lines). Both draw the tank sprite with its barrel at every angle
   step at start-up, fly the shell with the same constants, and hit the far tank at 45 degrees and power 76.
 - `./build/build.ps1`, a Node.js [BASIC tokenizer](../tools/basic-tokenize.mjs) and [disk writer](../tools/d64-write.mjs),
   CI that installs 64tass, and a workflow that attaches the programs and disk to every release.
@@ -118,7 +127,7 @@ emulator to embed, and which ROMs it may boot, since Commodore's aren't freely r
   listing: a cheap cross-check whenever the tokenizer changes.
 - The line-length check earns its keep: two lines were over 80 characters, which a real C64's editor couldn't edit.
 - Keeping every iteration in a folder of its own makes the repository its own history: the next iteration starts as a
-  copy, and comparing `iterations/v1` with `iterations/v2` shows what it added. A release picks its folder by its
+  copy, and comparing `src/v1` with `src/v2` shows what it added. A release picks its folder by its
   version, so a fix to an old iteration still ships that iteration's files.
 - The template's release script needs `CHANGELOG.md` to exist even when every entry lives in `changelog.d/`: v1.0.0's
   merge tagged nothing ("CHANGELOG.md is missing: nothing to publish") until a pull request added the file's skeleton.

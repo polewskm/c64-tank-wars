@@ -1,9 +1,9 @@
 // Copyright © Marcin Polewski
 // SPDX-License-Identifier: MIT
 
-// The game's iterations: one folder per major version under iterations/, such as iterations/v1, each holding that
-// version's basic/tankwars.bas and asm/tankwars.asm (ADR-1005). An optional minor folder, such as iterations/v1.4,
-// takes over from that minor version: iterations/v1 then holds v1.0 to v1.3. Patch releases never get a folder.
+// The game's iterations: one folder per major version under src/, such as src/v1, each holding that
+// version's basic/tankwars.bas and asm/tankwars.asm (ADR-1005). An optional minor folder, such as src/v1.4,
+// takes over from that minor version: src/v1 then holds v1.0 to v1.3. Patch releases never get a folder.
 //
 // Usage:
 //   node tools/iterations.mjs              prints the folders as JSON, oldest first
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const FOLDER = /^v(0|[1-9]\d*)(?:\.(0|[1-9]\d*))?$/;
 const VERSION = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/;
 
-export const ITERATIONS = 'iterations';
+export const ITERATIONS = 'src';
 
 // Parses a folder name: { name, major, minor }, where a major folder's minor is 0; null for any other name.
 export function parseFolder(name) {
@@ -63,7 +63,7 @@ export function folderFor(version, folders) {
   return folder;
 }
 
-// The version folders under root/iterations, oldest first.
+// The version folders under root/src, oldest first.
 export function listIterations(root) {
   const dir = join(root, ITERATIONS);
   if (!existsSync(dir)) {

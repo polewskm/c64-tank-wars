@@ -1,6 +1,6 @@
 # 1005. Each iteration is a major version with a folder of its own
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1006)
 - **Date:** 2026-12-05
 - **Deciders:** Marcin Polewski
 - **Amends:** 1000, 1001
