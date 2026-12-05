@@ -120,3 +120,6 @@ emulator to embed, and which ROMs it may boot, since Commodore's aren't freely r
 - Keeping every iteration in a folder of its own makes the repository its own history: the next iteration starts as a
   copy, and comparing `iterations/v1` with `iterations/v2` shows what it added. A release picks its folder by its
   version, so a fix to an old iteration still ships that iteration's files.
+- The template's release script needs `CHANGELOG.md` to exist even when every entry lives in `changelog.d/`: v1.0.0's
+  merge tagged nothing ("CHANGELOG.md is missing: nothing to publish") until a pull request added the file's skeleton.
+  The release-files workflow also learned that a merge which releases nothing isn't a failure.

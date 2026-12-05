@@ -60,7 +60,11 @@ jobs:
             }
             $tag = gh api "repos/$env:REPO/tags?per_page=100" --jq ".[] | select(.commit.sha == `"$env:HEAD_SHA`") | .name" |
               Where-Object { $_ -match '^v\d' } | Select-Object -First 1
-            if (-not $tag) { throw "No version tag points at $env:HEAD_SHA." }
+            if (-not $tag) {
+              # A merge with no Release: line, such as a docs-only one, tags nothing.
+              Write-Output "No version tag points at $env:HEAD_SHA: the run released nothing."
+              return
+            }
           }
           gh release view $tag --repo $env:REPO --json tagName | Out-Null
           "tag=$tag" >> $env:GITHUB_OUTPUT
