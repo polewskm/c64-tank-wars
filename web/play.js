@@ -71,3 +71,109 @@ export function romProblems(roms) {
 export function loadMessage(file, fileName, roms) {
   return { cmd: 'load', ...roms, file, file_name: fileName };
 }
+
+async function fetchBytes(url) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Fetching ${url} failed: ${response.status}`);
+  }
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+export async function start(document, window) {
+  const shared = document.body.dataset.shared;
+  const buttons = [...document.querySelectorAll('button[data-file]')];
+  const status = document.getElementById('status');
+  const screen = document.getElementById('screen');
+  const romsForm = document.getElementById('roms');
+  const useRoms = document.getElementById('use-roms');
+
+  const openRoms = {};
+  for (const [key, name] of Object.entries(OPEN_ROMS)) {
+    openRoms[key] = await fetchBytes(`${shared}open-roms/${name}`);
+  }
+
+  let commodore;
+  try {
+    commodore = hasCommodoreRoms(window.localStorage, openRoms.basic_rom);
+  } catch {
+    commodore = false;
+  }
+
+  function render() {
+    for (const button of buttons) {
+      button.disabled = button.dataset.roms === 'commodore' && !commodore;
+    }
+    romsForm.hidden = commodore;
+  }
+
+  let pending = null;
+  let poll = null;
+
+  window.addEventListener('message', (event) => {
+    if (!pending || event.source !== pending.frame.contentWindow || event.data?.msg !== 'render_run_state') {
+      return;
+    }
+    clearInterval(poll);
+    const { frame, message, fileName, label } = pending;
+    frame.contentWindow.postMessage(message, window.location.origin);
+    if (fileName.endsWith('.d64')) {
+      frame.contentWindow.postMessage({ cmd: 'script', script: DISK_START }, window.location.origin);
+    }
+    frame.focus();
+    status.textContent = `${label}: playing. Click the screen if your keys don't reach it.`;
+    pending = null;
+  });
+
+  async function play(button, roms) {
+    const fileName = button.dataset.file.split('/').pop();
+    const bytes = await fetchBytes(button.dataset.file);
+    const message = loadMessage(bytes, fileName, roms ?? (commodore ? {} : openRoms));
+    clearInterval(poll);
+    const frame = document.createElement('iframe');
+    frame.title = 'C64 emulator';
+    frame.src = emulatorUrl(shared, fileName);
+    screen.replaceChildren(frame);
+    const label = button.textContent;
+    pending = { frame, message, fileName, label };
+    poll = setInterval(() => frame.contentWindow?.postMessage('poll_state', window.location.origin), 300);
+    for (const other of buttons) {
+      other.setAttribute('aria-pressed', String(other === button));
+    }
+    status.textContent = `${label}: starting…`;
+  }
+
+  for (const button of buttons) {
+    button.addEventListener('click', () => play(button));
+  }
+
+  useRoms.addEventListener('click', async () => {
+    const roms = {};
+    for (const { key } of ROM_FILES) {
+      const file = romsForm.querySelector(`input[name="${key}"]`)?.files[0];
+      if (file) {
+        roms[key] = new Uint8Array(await file.arrayBuffer());
+      }
+    }
+    const problems = romProblems(roms);
+    if (problems.length > 0) {
+      status.textContent = problems.join(' ');
+      return;
+    }
+    commodore = true;
+    render();
+    await play(buttons.find((button) => button.dataset.roms === 'commodore'), roms);
+  });
+
+  render();
+  await play(buttons[0]);
+}
+
+if (typeof document !== 'undefined') {
+  start(document, window).catch((error) => {
+    const status = document.getElementById('status');
+    if (status) {
+      status.textContent = `The web version couldn't start: ${error.message}`;
+    }
+  });
+}
