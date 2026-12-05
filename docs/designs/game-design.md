@@ -120,7 +120,8 @@ and `asm/tankwars.asm` ([D6](#decisions)); fixes and small additions are patch a
 `./build/build.ps1` builds every folder into `artifacts/<folder>/`: 64tass assembles `tankwars.prg`,
 `tools/basic-tokenize.mjs` tokenizes `tankwars-basic.prg`, and `tools/d64-write.mjs` writes both to `tankwars.d64`
 ([D2](#decisions)). CI runs it on every pull request; each GitHub release carries the three files built from the folder
-that holds its version, which `tools/iterations.mjs <version>` names.
+that holds its version, which `tools/iterations.mjs <version>` names. Then `tools/release-links.mjs` points each
+relative link in the release's notes at its file at the release's tag, so the links work on the release page.
 
 ## Security Analysis
 

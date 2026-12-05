@@ -2,11 +2,13 @@ name: Release files
 
 # Attaches the programs and the disk to each release: tankwars-<tag>.prg, tankwars-basic-<tag>.prg and
 # tankwars-<tag>.d64, built from the release's tagged commit out of the src/ folder that holds its version, such as
-# src/v1 for v1.0.2 (the project's ADR-1005). tag-release.yml publishes the release and its token starts
-# no other workflow, so this one follows its runs, and acts only when that run's Tag and publish job succeeded, which
-# means it tagged the commit the run was on (the template's ADR-0016). Run workflow attaches them to a release named
-# by its tag, such as after a failed run. The repository keeps mutable releases so files can be attached after
-# publishing (the template's ADR-0028).
+# src/v1 for v1.0.2 (the project's ADR-1005). It also points each relative link in the release's notes at its file at
+# the tag, <web>/blob/<tag>/<path>, with tools/release-links.mjs, so the links work on the release page; a run that
+# finds none changes nothing. tag-release.yml publishes the release and its token starts no other workflow, so this one
+# follows its runs, and acts only when that run's Tag and publish job succeeded, which means it tagged the commit the
+# run was on (the template's ADR-0016). Run workflow attaches them to a release named by its tag, such as after a
+# failed run. The repository keeps mutable releases so files can be attached after publishing (the template's
+# ADR-0028).
 
 on:
   workflow_run:
@@ -124,3 +126,31 @@ jobs:
           }
           gh release upload $env:TAG @files --repo $env:REPO --clobber
           $files | ForEach-Object { Write-Output "Attached $(Split-Path -Leaf $_)" }
+
+  # Checks out the workflow's own commit, not the tag: an older release's tag may predate tools/release-links.mjs.
+  notes:
+    name: Pin the links in the notes
+    needs: find
+    if: needs.find.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Pin the links to the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.find.outputs.tag }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node tools/release-links.mjs $env:REPO $env:TAG
