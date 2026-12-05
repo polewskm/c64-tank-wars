@@ -28,7 +28,8 @@ though Dependabot can't see a vendored copy.
    `postMessage({cmd: "load", kernal_rom, basic_rom, charset_rom, floppy_rom, file, file_name})`, the interface
    vc64web's own `js/vc64web_player.js` uses. The page's own code, under MIT, includes none of vc64web's.
 4. The page never sets vc64web's `openROMS` option, which fetches ROMs from `https://mega65.github.io` at run time; it
-   hands over the ROMs ADR-1008 names, from the same site.
+   hands over the ROMs
+   [ADR-1008](1008-open-roms-boot-the-web-version-and-commodore-roms-come-from-the-visitor.md) names, from the same site.
 5. A weekly workflow compares the commit `vendor/vc64web/README.md` names with the newest commit of
    `vc64web/vc64web.github.io` and opens an issue when they differ. The update is a pull request that copies the files
    at that commit once it is three days old (the template's
@@ -65,7 +66,8 @@ maintained (commits in November 2026).
 ## References
 
 - [Game design](../designs/game-design.md) G6.
-- ADR-1008, which ROMs the page hands to the emulator.
+- [ADR-1008](1008-open-roms-boot-the-web-version-and-commodore-roms-come-from-the-visitor.md), which ROMs the page
+  hands to the emulator.
 - The template's [ADR-0008](project-template/0008-external-inputs-are-pinned-and-kept-current.md) and
   [ADR-0009](project-template/0009-new-dependency-versions-wait-a-cooldown.md).
 - <https://github.com/vc64web/virtualc64web>.
