@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { pinLinks } from './release-links.mjs';
+import { pinLinks, pinRelease } from './release-links.mjs';
 
 const web = 'https://github.com/o/r';
 const tag = 'v1.2.0';
@@ -72,4 +73,40 @@ test('pinning twice changes nothing more', () => {
   const once = pin(sample);
   assert.notEqual(once, sample);
   assert.equal(pin(once), once);
+});
+
+// A fake gh that answers release view with the body and records what release edit writes.
+function fakeGh(body) {
+  const calls = [];
+  const edited = [];
+  const gh = (args) => {
+    calls.push(args);
+    if (args[1] === 'view') {
+      return JSON.stringify({ body });
+    }
+    edited.push(readFileSync(args[args.indexOf('--notes-file') + 1], 'utf8'));
+    return '';
+  };
+  return { gh, calls, edited };
+}
+
+test('pinRelease edits notes that have a relative link', () => {
+  const body = '- [v1](src/v1/README.md) – the duel\n';
+  const { gh, calls, edited } = fakeGh(body);
+  assert.equal(pinRelease('o/r', 'v1.2.0', gh), true);
+  assert.deepEqual(calls.map((args) => args[1]), ['view', 'edit']);
+  assert.deepEqual(edited, [pinLinks(body, web, tag)]);
+});
+
+test('pinRelease leaves pinned notes alone', () => {
+  const { gh, calls } = fakeGh(`- [v1](${web}/blob/${tag}/src/v1/README.md)\n`);
+  assert.equal(pinRelease('o/r', 'v1.2.0', gh), false);
+  assert.deepEqual(calls.map((args) => args[1]), ['view']);
+});
+
+test('pinRelease refuses a bad repository or tag before calling gh', () => {
+  const { gh, calls } = fakeGh('');
+  assert.throws(() => pinRelease('o/r;x', 'v1.0.0', gh), /isn't a repository/);
+  assert.throws(() => pinRelease('o/r', 'v1', gh), /isn't a version tag/);
+  assert.deepEqual(calls, []);
 });
