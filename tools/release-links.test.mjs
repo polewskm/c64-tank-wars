@@ -36,6 +36,10 @@ test('a reference definition is pinned, its title kept', () => {
   assert.equal(pin('[ref]: src/v1/README.md "T"'), '[ref]: https://github.com/o/r/blob/v1.2.0/src/v1/README.md "T"');
 });
 
+test('a footnote definition stays as it is', () => {
+  assert.equal(pin('[^1]: A note about src/v1/README.md\n'), '[^1]: A note about src/v1/README.md\n');
+});
+
 test('link text in backticks is pinned', () => {
   assert.equal(pin('[`x.mjs`](tools/x.mjs)'), '[`x.mjs`](https://github.com/o/r/blob/v1.2.0/tools/x.mjs)');
 });

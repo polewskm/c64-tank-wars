@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
-const DEFINITION = /^( {0,3}\[(?:[^\]\\]|\\.)+\]:[ \t]*)(<[^>\r\n]*>|\S+)/;
+const DEFINITION = /^( {0,3}\[(?!\^)(?:[^\]\\]|\\.)+\]:[ \t]*)(<[^>\r\n]*>|\S+)/;
 const INLINE = /(`+).*?\1|(!?)(\[(?:[^[\]\\`]|\\.|`[^`\r\n]*`)*\]\([ \t]*)(<[^>\r\n]*>|[^\s()<>]+)(?=[\s)])/g;
 const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 const REPO = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
