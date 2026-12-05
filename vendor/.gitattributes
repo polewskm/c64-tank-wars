@@ -1,0 +1,5 @@
+# Vendored files stay byte for byte as their pinned commits have them (ADR-1007, ADR-1008), and their minified
+# code shows no diff.
+* -text -diff
+README.md text diff
+vendored.json text diff
