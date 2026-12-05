@@ -77,13 +77,26 @@ Epic [#2](https://github.com/polewskm/c64-tank-wars/issues/2), stories #11 to #1
 
 > hah, a thought, can we also ship (in some iteration), a playable online web version that is hosted on github pages?
 
+On pull request #16, as review comments on the BASIC listing:
+
+> ohh, I want to be able to see/view/list all prior major versions easily in the repo without having to use github
+> tags, releases, etc; so can we flatten and maintain a major version folder hierarchy please?
+
+> this applies to both basic and assembly versions
+
+Asked how to version it, Marcin wanted each iteration to be a major or minor version, with fixes released by tag but
+without folders of their own, folders named `iterations/v1`, and the choice of a minor folder such as
+`iterations/v1.4` when he wants one: `v1` then holds v1.0 to v1.3. Each release's disk holds only its own version.
+Iteration 1 became v1.0.0, so the project skips 0.x
+([ADR-1005](decisions/1005-each-iteration-is-a-major-version-with-a-folder-of-its-own.md)).
+
 The web version joined [#9](https://github.com/polewskm/c64-tank-wars/issues/9), with its two decisions first: which
 emulator to embed, and which ROMs it may boot, since Commodore's aren't freely redistributable.
 
 ### What was built
 
-- The duel on flat ground, twice: [6502 assembly](../src/asm/tankwars.asm) (a hi-res bitmap, 3 KB) and
-  [BASIC V2](../src/basic/tankwars.bas) (characters, 83 lines). Both draw the tank sprite with its barrel at every angle
+- The duel on flat ground, twice: [6502 assembly](../iterations/v1/asm/tankwars.asm) (a hi-res bitmap, 3 KB) and
+  [BASIC V2](../iterations/v1/basic/tankwars.bas) (characters, 83 lines). Both draw the tank sprite with its barrel at every angle
   step at start-up, fly the shell with the same constants, and hit the far tank at 45 degrees and power 76.
 - `./build/build.ps1`, a Node.js [BASIC tokenizer](../tools/basic-tokenize.mjs) and [disk writer](../tools/d64-write.mjs),
   CI that installs 64tass, and a workflow that attaches the programs and disk to every release.
@@ -104,3 +117,6 @@ emulator to embed, and which ROMs it may boot, since Commodore's aren't freely r
 - The project's tokenizer and VICE's petcat (behind the homelab's `tokenize_basic`) produce identical bytes for the
   listing: a cheap cross-check whenever the tokenizer changes.
 - The line-length check earns its keep: two lines were over 80 characters, which a real C64's editor couldn't edit.
+- Keeping every iteration in a folder of its own makes the repository its own history: the next iteration starts as a
+  copy, and comparing `iterations/v1` with `iterations/v2` shows what it added. A release picks its folder by its
+  version, so a fix to an old iteration still ships that iteration's files.

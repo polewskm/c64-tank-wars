@@ -12,18 +12,21 @@ Two tanks face each other across a landscape. On your turn, set the barrel's ang
 watch the shell arc under gravity and, in later iterations, the wind. Hit the other tank to win. It is a tribute to
 Kenny Morse's Tank Wars (1990), written from scratch for the Commodore 64, twice:
 
-- **BASIC V2**, the C64's own BASIC, in [src/basic/](src/basic/): readable and typeable, at BASIC's pace.
-- **6502 assembly** for 64tass, in [src/asm/](src/asm/): smooth, pixel-fine.
+- **BASIC V2**, the C64's own BASIC: readable and typeable, at BASIC's pace.
+- **6502 assembly** for 64tass: smooth, pixel-fine.
+
+Every version so far is in [iterations/](iterations/README.md), one folder per iteration, each a whole game in both
+languages with its screenshots: [v1](iterations/v1/README.md) is the duel on flat ground.
 
 Both run on any stock C64, PAL or NTSC: VICE, web emulators that load a `.prg` or `.d64`, and the C64 Ultimate. A
 joystick in either port or the keyboard controls whoever's turn it is.
 
 ## Play It
 
-Each [release](https://github.com/polewskm/c64-tank-wars/releases) carries the disk `tankwars-<tag>.d64`, such as `tankwars-v0.1.0.d64`, with both
+Each [release](https://github.com/polewskm/c64-tank-wars/releases) carries the disk `tankwars-<tag>.d64`, such as `tankwars-v1.0.0.d64`, with both
 versions, and each program on its own as a `.prg`.
 
-- **VICE:** `x64sc -autostart tankwars-v0.1.0.d64` starts the assembly version; or drag the file onto its window.
+- **VICE:** `x64sc -autostart tankwars-v1.0.0.d64` starts the assembly version; or drag the file onto its window.
 - **From the disk, on any C64:** `LOAD"TANK WARS",8,1` then `RUN` for the assembly version, `LOAD"TANK WARS BASIC",8`
   then `RUN` for BASIC (it takes a few seconds to draw its tanks).
 - **C64 Ultimate:** copy the `.d64` or a `.prg` to a USB stick and run it from the Ultimate's menu.
@@ -38,7 +41,7 @@ versions, and each program on its own as a `.prg`.
 Hit the other tank to win.
 ## Iterations
 
-The game grows one playable iteration at a time, each a release: a duel on flat ground first, then terrain, wind, the
+The game grows one playable iteration at a time, each a major version with its folder in [iterations/](iterations/README.md): a duel on flat ground first, then terrain, wind, the
 computer opponent and demo mode, sound and weather. [ROADMAP.md](ROADMAP.md) lists them with their epics,
 [docs/designs/game-design.md](docs/designs/game-design.md) is the design, and [docs/journal.md](docs/journal.md) tells the
 story so far: the prompts that steered each iteration and what it taught.

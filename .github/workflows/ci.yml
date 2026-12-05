@@ -46,7 +46,7 @@ jobs:
       # Each source file starts with the copyright line and the SPDX license line (ADR-0027).
       - name: Check the file headers
         run: ./.template/Test-FileHeaders.ps1
-      # The assembler for src/asm (the project's ADR-1001).
+      # The assembler for each iteration's asm/ folder (the project's ADR-1001).
       - name: Install 64tass
         run: |
           sudo apt-get update -qq
@@ -58,14 +58,14 @@ jobs:
       - name: Test
         run: |
           ./build/test.ps1
-      # The programs and the disk, to try a pull request in an emulator before it merges.
+      # Every iteration's programs and disk, to try a pull request in an emulator before it merges.
       - name: Upload the programs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: c64-tank-wars
           path: |
-            artifacts/*.prg
-            artifacts/*.d64
+            artifacts/*/*.prg
+            artifacts/*/*.d64
           retention-days: 30
           if-no-files-found: ignore
 

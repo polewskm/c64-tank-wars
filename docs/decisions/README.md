@@ -65,8 +65,9 @@ records are indexed in [project-template/](project-template/README.md).
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [1000](1000-the-game-is-written-in-basic-v2-and-6502-assembly-side-by-side.md) | The game is written in BASIC V2 and 6502 assembly, side by side | Accepted |
-| [1001](1001-64tass-and-nodejs-build-every-program-and-disk.md) | 64tass and Node.js build every program and disk | Accepted |
+| [1000](1000-the-game-is-written-in-basic-v2-and-6502-assembly-side-by-side.md) | The game is written in BASIC V2 and 6502 assembly, side by side | Accepted (amended by 1005) |
+| [1001](1001-64tass-and-nodejs-build-every-program-and-disk.md) | 64tass and Node.js build every program and disk | Accepted (amended by 1005) |
 | [1002](1002-the-game-targets-a-stock-c64-pal-or-ntsc.md) | The game targets a stock C64, PAL or NTSC | Accepted |
 | [1003](1003-both-joystick-ports-and-the-keyboard-control-whoever-is-playing.md) | Both joystick ports and the keyboard control whoever is playing | Accepted |
 | [1004](1004-bitmap-terrain-in-assembly-character-terrain-in-basic-sprites-for-the-rest.md) | Bitmap terrain in assembly, character terrain in BASIC, sprites for the rest | Accepted |
+| [1005](1005-each-iteration-is-a-major-version-with-a-folder-of-its-own.md) | Each iteration is a major version with a folder of its own (amends 1000, 1001) | Accepted |

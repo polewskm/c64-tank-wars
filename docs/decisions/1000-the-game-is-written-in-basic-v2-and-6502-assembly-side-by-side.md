@@ -1,6 +1,6 @@
 # 1000. The game is written in BASIC V2 and 6502 assembly, side by side
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1005)
 - **Date:** 2026-12-05
 - **Deciders:** Marcin Polewski
 

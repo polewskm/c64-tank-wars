@@ -1,7 +1,8 @@
 name: Release files
 
 # Attaches the programs and the disk to each release: tankwars-<tag>.prg, tankwars-basic-<tag>.prg and
-# tankwars-<tag>.d64, built from the release's tagged commit. tag-release.yml publishes the release and its token starts
+# tankwars-<tag>.d64, built from the release's tagged commit out of the iterations/ folder that holds its version, such as
+# iterations/v1 for v1.0.2 (the project's ADR-1005). tag-release.yml publishes the release and its token starts
 # no other workflow, so this one follows its runs, and acts only when that run's Tag and publish job succeeded, which
 # means it tagged the commit the run was on (the template's ADR-0016). Run workflow attaches them to a release named
 # by its tag, such as after a failed run. The repository keeps mutable releases so files can be attached after
@@ -88,6 +89,15 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq 64tass
+      - name: Find the iteration
+        id: iteration
+        env:
+          TAG: ${{ needs.find.outputs.tag }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $folder = node tools/iterations.mjs $env:TAG
+          "folder=$folder" >> $env:GITHUB_OUTPUT
+          Write-Output "$env:TAG is in iterations/$folder"
       - name: Build and test
         run: |
           ./build/build.ps1
@@ -97,10 +107,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           TAG: ${{ needs.find.outputs.tag }}
+          FOLDER: ${{ steps.iteration.outputs.folder }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $files = foreach ($name in 'tankwars.prg', 'tankwars-basic.prg', 'tankwars.d64') {
-            $source = Join-Path artifacts $name
+            $source = Join-Path artifacts $env:FOLDER $name
             if (Test-Path -LiteralPath $source) {
               $target = Join-Path artifacts ($name -replace '\.(prg|d64)$', "-$env:TAG.`$1")
               Copy-Item -LiteralPath $source -Destination $target
