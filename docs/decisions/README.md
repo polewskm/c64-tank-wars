@@ -72,3 +72,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1004](1004-bitmap-terrain-in-assembly-character-terrain-in-basic-sprites-for-the-rest.md) | Bitmap terrain in assembly, character terrain in BASIC, sprites for the rest | Accepted |
 | [1005](1005-each-iteration-is-a-major-version-with-a-folder-of-its-own.md) | Each iteration is a major version with a folder of its own (amends 1000, 1001) | Accepted (amended by 1006) |
 | [1006](1006-iteration-folders-live-under-src.md) | Iteration folders live under src/ (amends 1005) | Accepted |
+| [1007](1007-the-web-version-embeds-vc64web-vendored-at-a-pinned-commit.md) | The web version embeds vc64web, vendored at a pinned commit | Accepted |
