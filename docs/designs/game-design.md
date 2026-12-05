@@ -1,0 +1,177 @@
+# Design: C64 Tank Wars
+
+- **Status:** Accepted
+- **Date:** 2026-12-05
+- **Issue:** [#2](https://github.com/polewskm/c64-tank-wars/issues/2) and the epics after it
+- **Authors:** Marcin Polewski
+
+## Summary
+
+An artillery duel for the Commodore 64 in the style of Kenny Morse's Tank Wars (1990, MS-DOS): tanks on a
+landscape take turns setting a barrel angle and a shot's power, and the shell flies under gravity and wind. It is
+written twice, in BASIC V2 and in 6502 assembly ([D1](#decisions)), built by 64tass and Node.js scripts
+([D2](#decisions)), for any stock C64, PAL or NTSC ([D3](#decisions)), and grows one playable iteration at a time,
+each a release.
+
+## Goals and Non-Goals
+
+- **G1.** Every iteration is playable on its own and ships as a GitHub release with `.prg` and `.d64` files.
+- **G2.** The BASIC V2 and assembly versions offer the same game in each iteration, each in its own style and speed.
+- **G3.** One or two human players, or the computer against either, with computer against computer as a demo.
+- **G4.** Angle and power are the controls, with the joystick in either port or the keyboard ([D4](#decisions)).
+- **G5.** Terrain, wind and later weather are settings chosen on the setup screen.
+- **G6.** It runs on VICE, on web emulators that take a `.prg` or `.d64`, and on the C64 Ultimate.
+- **G7.** Anyone can rebuild every release from this repository with 64tass and Node.js.
+
+Non-goals: copying the original's code, graphics or text (this is a tribute, not a port); fast loaders, cartridges or
+memory expansions; more than two players before [#10](https://github.com/polewskm/c64-tank-wars/issues/10).
+
+## Context
+
+The original Tank Wars has a status bar across the top with the angle, the power, the weapon, whose turn it is, and
+the wind's direction and speed; a randomly generated landscape; two to ten players, any of them computer-controlled with
+seven computer styles; and a shop of eighteen weapons between rounds
+([MobyGames](https://www.mobygames.com/game/67542/tank-wars/), read 2026-12-05). This project keeps the duel at its
+heart and adds the rest in iterations.
+
+A C64 has a 1 MHz 6502, 64 KB of RAM, the VIC-II (320×200 hi-res bitmap, 40×25 characters, 8 hardware sprites) and the
+SID. BASIC V2 runs on the order of a thousand simple statements a second, so the BASIC version leans on what the
+hardware does for free: sprites move with one `POKE`, characters draw terrain eight pixels at a time.
+
+## Design
+
+### The screen and the rules
+
+- 320×200 pixels, `y` growing downwards. The top 16 pixels (two character rows) are the status line; the battlefield
+  is below it.
+- Each tank is a 24×21 sprite: hull and tracks in its bottom rows, a dome, and a barrel of 8 pixels from the pivot at
+  sprite pixel (12, 15), drawn at the current angle.
+- The angle runs 0–180 degrees: 0 points right, 90 up, 180 left. Power runs 0–100.
+- A turn: the player sets angle and power and fires; the shell flies until it hits a tank, the ground, or leaves the
+  battlefield at the left or right edge. Flying above the top edge is allowed: the shell comes back down.
+- Iteration 1: one hit on the other tank wins. Health and blast damage arrive with terrain
+  ([#3](https://github.com/polewskm/c64-tank-wars/issues/3)).
+
+### Physics (both versions)
+
+Positions are in pixels with a fraction, velocities in pixels per step, and one step runs per video frame in the
+assembly version.
+
+| Quantity | Value |
+| --- | --- |
+| Gravity | 12/256 ≈ 0.047 px/step² |
+| Launch speed | power × 11/256 px/step (4.3 at power 100) |
+| Muzzle | 8 px from the pivot along the barrel |
+| Wind ([#4](https://github.com/polewskm/c64-tank-wars/issues/4)) | wind × 1/512 px/step², wind from −10 to +10 |
+
+At power 100 and 45 degrees a shell travels about 390 pixels and rises about 100, so every target on the screen is in
+reach. Each step adds the velocity to the position, then gravity (and wind) to the velocity. The assembly version
+does this in 8.8 fixed point: angles index tables of 176 × cos θ for θ from 0 to 90 that 64tass computes, and the
+quadrant picks the signs. BASIC does the same arithmetic in floating point.
+
+### Assembly version (64tass)
+
+- **Memory:** the program loads at `$0801` behind a `SYS` line. The VIC-II uses bank 2 (`$8000`–`$BFFF`): colours
+  (the screen matrix) at `$8000`, sprite shapes from `$8400`, the bitmap at `$A000`. BASIC's ROM is switched out
+  (`$01 = $36`) so the CPU can read and write the bitmap underneath it, while the KERNAL stays for the keyboard and the
+  interrupt. `$9000`–`$9FFF` holds data only the CPU reads (the VIC-II sees the character ROM there): the copy of the
+  character set the status line is drawn with, and the terrain's height map.
+- **Terrain:** one byte per pixel column, the `y` of the ground's top. Drawing writes whole bitmap bytes, column of
+  cells by column of cells, from the eight heights each cell covers, so it never reads the bitmap back; a crater
+  redraws only the cells it touched.
+- **Status line:** text drawn into the bitmap from the ROM character set.
+- **Timing:** the main loop waits for raster line 250, which every PAL and NTSC C64 has, once per frame.
+- **Sprites:** 0 and 1 are the tanks, 2 the shell, 3 the explosion (double size). The barrel's 37 angles (every
+  5 degrees) are generated at start-up into the sprite area.
+
+### BASIC V2 version
+
+- **Memory:** the screen stays at `$0400` with the ROM characters, and the top of BASIC is lowered to `$3000` so the
+  sprite shapes can live at `$3000`–`$37FF`. Custom characters for terrain come with
+  [#3](https://github.com/polewskm/c64-tank-wars/issues/3) ([D5](#decisions)).
+- **Terrain:** iteration 1's flat ground is a row of solid characters. From #3, terrain is drawn with characters that
+  fill a cell from the bottom, two 4-pixel half-columns per character, from a height map of 80 columns.
+- **Barrel:** 13 frames (every 15 degrees) are drawn into sprite memory with `SIN` and `COS` at start-up, which takes a
+  few seconds and says so.
+- **Speed:** each flight step is a handful of statements, roughly 100 steps a second.
+
+### Controls
+
+| Action | Joystick (either port) | Keyboard |
+| --- | --- | --- |
+| Barrel left / right | left / right | cursor left / right |
+| More / less power | up / down | cursor up / down |
+| Fire | fire button | RETURN or SPACE |
+
+Holding a direction repeats it, faster the longer it is held. A joystick in port 1 shares wires with the keyboard, so
+while it is pushed the keyboard is ignored and its buffer emptied, which stops it typing phantom keys.
+
+### Build and release
+
+`./build/build.ps1` assembles `src/asm/tankwars.asm` with 64tass into `artifacts/tankwars.prg`, tokenizes
+`src/basic/tankwars.bas` into `artifacts/tankwars-basic.prg` with `tools/basic-tokenize.mjs`, and writes both to
+`artifacts/tankwars.d64` with `tools/d64-write.mjs` ([D2](#decisions)). CI runs it on every pull request; each GitHub
+release carries the three files.
+
+## Security Analysis
+
+| Threat | Mitigation | What remains |
+| --- | --- | --- |
+| A tampered build tool changes the released programs | 64tass comes from the distribution's package manager in CI; the Node.js tools use only Node's built-in modules; actions are pinned by commit (the template's ADR-0008) | Trust in the distribution's 64tass package |
+| A released file differs from its sources | Releases attach only what CI built from the tagged commit | None beyond the above |
+
+The programs themselves run offline on an 8-bit computer and handle no data from anyone else.
+
+## Failure Modes
+
+| Failure | Impact | Detection | Response |
+| --- | --- | --- | --- |
+| The program outgrows its memory map | Corrupted graphics or a crash | 64tass `.cerror` checks on each region's end | Move the region; record it here |
+| BASIC tokenizer mistokenizes a line | `?SYNTAX ERROR` on the C64 | Tokenizer tests with known listings; running the program in VICE | Fix the tokenizer, add the case |
+| A joystick in port 1 types phantom keys | Unwanted angle or power changes | Playing with a joystick in port 1 | Keyboard ignored while port 1 is active |
+| 50 Hz versus 60 Hz | The game runs 20% faster on NTSC | Testing both | Accepted ([D3](#decisions)) |
+
+## Decisions
+
+- **D1.** Two versions, BASIC V2 and 64tass assembly, side by side, levelled in every iteration; XC=BASIC follows.
+  [ADR-1000](../decisions/1000-the-game-is-written-in-basic-v2-and-6502-assembly-side-by-side.md).
+- **D2.** 64tass is the only outside build tool; BASIC tokenizing and the `.d64` are Node.js modules.
+  [ADR-1001](../decisions/1001-64tass-and-nodejs-build-every-program-and-disk.md).
+- **D3.** A stock C64, PAL or NTSC, nothing in the expansion port; one step per frame.
+  [ADR-1002](../decisions/1002-the-game-targets-a-stock-c64-pal-or-ntsc.md).
+- **D4.** On a human's turn, both joystick ports and the keyboard steer the current player.
+  [ADR-1003](../decisions/1003-both-joystick-ports-and-the-keyboard-control-whoever-is-playing.md).
+- **D5.** Assembly draws terrain on a hi-res bitmap from a per-pixel height map; BASIC draws it with characters; both
+  use sprites for tanks, shells and explosions.
+  [ADR-1004](../decisions/1004-bitmap-terrain-in-assembly-character-terrain-in-basic-sprites-for-the-rest.md).
+
+## Open Questions
+
+- **Q1.** How terrain is generated (midpoint displacement, sums of sine waves, or both) and how a seed is shown so a
+  landscape can be played again. Decided with [#3](https://github.com/polewskm/c64-tank-wars/issues/3).
+- **Q2.** How the computer aims in BASIC, where simulating every candidate shot is slow: a closed-form solution
+  corrected by its last miss is the candidate. Decided with [#5](https://github.com/polewskm/c64-tank-wars/issues/5).
+- **Q3.** Which web emulators load a `.d64` reliably enough to link from a release. Decided with
+  [#9](https://github.com/polewskm/c64-tank-wars/issues/9).
+
+## Rollout and Phases
+
+Each phase is an epic and a release.
+
+1. [#2](https://github.com/polewskm/c64-tank-wars/issues/2) Walking skeleton (v0.1.0): the duel on flat ground, the
+   build and the release pipeline.
+2. [#3](https://github.com/polewskm/c64-tank-wars/issues/3) Terrain and the setup screen (v0.2.0).
+3. [#4](https://github.com/polewskm/c64-tank-wars/issues/4) Wind (v0.3.0).
+4. [#5](https://github.com/polewskm/c64-tank-wars/issues/5) Computer opponent and demo mode (v0.4.0).
+5. [#6](https://github.com/polewskm/c64-tank-wars/issues/6) Sound (v0.5.0).
+6. [#7](https://github.com/polewskm/c64-tank-wars/issues/7) Weather (v0.6.0).
+7. [#8](https://github.com/polewskm/c64-tank-wars/issues/8) XC=BASIC version.
+8. [#9](https://github.com/polewskm/c64-tank-wars/issues/9) Play anywhere: disk menu, web emulators, the C64 Ultimate.
+9. [#10](https://github.com/polewskm/c64-tank-wars/issues/10) Weapons, money and more players.
+
+## References
+
+- Tank Wars (1990) on [MobyGames](https://www.mobygames.com/game/67542/tank-wars/).
+- [64tass manual](https://tass64.sourceforge.net/).
+- VICE's [petcat](https://vice-emu.sourceforge.io/vice_15.html) listing format, which `src/basic/` follows.
+- The [1541 disk format](http://unusedino.de/ec64/technical/formats/d64.html).
