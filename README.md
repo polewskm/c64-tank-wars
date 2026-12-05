@@ -23,11 +23,12 @@ joystick in either port or the keyboard controls whoever's turn it is.
 
 ## Play It
 
-Each [release](https://github.com/polewskm/c64-tank-wars/releases) carries the disk `tankwars-<tag>.d64`, such as `tankwars-v1.0.0.d64`, with both
+Each [release](https://github.com/polewskm/c64-tank-wars/releases) carries the disk `tankwars-<tag>.d64`, such as `tankwars-v1.1.0.d64`, with both
 versions, and each program on its own as a `.prg`.
 
-- **VICE:** `x64sc -autostart tankwars-v1.0.0.d64` starts the assembly version; or drag the file onto its window.
-- **From the disk, on any C64:** `LOAD"TANK WARS",8,1` then `RUN` for the assembly version, `LOAD"TANK WARS BASIC",8`
+- **VICE:** `x64sc -autostart tankwars-v1.1.0.d64` shows the disk's menu; or drag the file onto its window. Pick a
+  version with a joystick in either port or the cursor keys, then fire, RETURN or SPACE.
+- **From the disk, on any C64:** `LOAD"*",8` then `RUN` shows the menu; or `LOAD"TANK WARS",8,1` then `RUN` for the assembly version, `LOAD"TANK WARS BASIC",8`
   then `RUN` for BASIC (it takes a few seconds to draw its tanks).
 - **C64 Ultimate:** copy the `.d64` or a `.prg` to a USB stick and run it from the Ultimate's menu.
 - **Web emulators** that load a `.prg` or `.d64` from your computer run it too.

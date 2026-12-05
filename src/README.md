@@ -13,5 +13,8 @@ what an iteration added ([ADR-1005](../docs/decisions/1005-each-iteration-is-a-m
 - A minor version can have a folder of its own when it's worth keeping apart, such as `v1.4`: it holds v1.4 onwards,
   and `v1` then holds v1.0 to v1.3.
 - `./build/build.ps1` builds every folder into `artifacts/<folder>/`; `./build/build.ps1 -Iteration v1` builds one.
+- Each folder's `menu/menu.bas` is the menu its disk starts with, which loads and runs the folder's assembly or BASIC
+  version ([ADR-1010](../docs/decisions/1010-each-disk-starts-with-a-basic-v2-menu-from-its-version-folder.md)); a new
+  iteration's copy changes the version its title shows.
 - Each [release](https://github.com/polewskm/c64-tank-wars/releases) attaches the programs and disk built from the
   folder that holds its version.
