@@ -15,3 +15,9 @@
 170 if k$="{down}" or (d=2 and pd=0) then m=m-(m<n-1)
 180 pf=fb:pd=d:if m=o then 120
 190 goto 110
+200 rem let go of both joysticks, then load and run the pick
+210 poke dc,255:if (peek(dc)and peek(dc+1)and 31)<31 then 210
+220 n$="tank wars":if m=1 then n$="tank wars basic"
+230 print "{clr}{down}{down}load"chr$(34)n$chr$(34)",8"
+240 print "{down}{down}{down}{down}run{home}";
+250 poke 198,0:poke 631,13:poke 632,13:poke 198,2:end
