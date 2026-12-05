@@ -1,0 +1,19 @@
+# Written by Copier; never edit by hand. Change an answer with .template\Update-Project.ps1 -Data.
+_commit: v0.177.0
+_src_path: https://github.com/NCodeGroup/project-template.git
+author_name: Marcin Polewski
+build_command: ./build/build.ps1
+code_review: false
+conduct_contact: ''
+contributions: maintainers
+file_headers: true
+license: MIT
+project_description: A Tank Wars (1990) style artillery duel for the Commodore 64,
+    in BASIC V2 and 6502 assembly, grown one playable iteration at a time.
+project_name: C64 Tank Wars
+stack: other
+test_command: ./build/test.ps1
+uses_node: false
+workflow_tools:
+- claude
+- copilot
