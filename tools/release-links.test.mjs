@@ -27,7 +27,14 @@ test('an image points at the raw file', () => {
 });
 
 test('anchors, absolute links and paths outside the repository stay as they are', () => {
-  for (const link of ['[a](#x)', '[b](https://e.com/p)', '[c](/abs)', '[h](//host/p)', '[m](mailto:a@b.c)', '[u](../up.md)']) {
+  for (const link of [
+    '[a](#x)',
+    '[b](https://e.com/p)',
+    '[c](/abs)',
+    '[h](//host/p)',
+    '[m](mailto:a@b.c)',
+    '[u](../up.md)',
+  ]) {
     assert.equal(pin(link), link);
   }
 });
