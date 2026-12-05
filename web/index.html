@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- Copyright © Marcin Polewski -->
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>C64 Tank Wars {{version}}</title>
+  <link rel="stylesheet" href="{{shared}}play.css">
+  <script type="module" src="{{shared}}play.js"></script>
+</head>
+<body data-shared="{{shared}}">
+  <header>
+    <h1>C64 Tank Wars {{version}}</h1>
+    <p>An artillery duel for the Commodore 64, running in vc64web, a C64 emulator in your browser.</p>
+  </header>
+  <main>
+    <nav aria-label="Programs">
+{{programs}}
+    </nav>
+    <p id="status" role="status"></p>
+    <div id="screen"></div>
+    <section id="roms" hidden>
+      <h2>Your ROMs, for the BASIC version and the disk</h2>
+      <p>The assembly version runs on the MEGA65 project's free Open ROMs. The BASIC version needs Commodore's BASIC,
+        and the disk Commodore's 1541 drive, whose ROMs this site may not share. Pick your own four ROM files: the
+        emulator keeps them in this browser, and they never leave it.</p>
+      <label>KERNAL (8192 bytes) <input type="file" name="kernal_rom"></label>
+      <label>BASIC (8192 bytes) <input type="file" name="basic_rom"></label>
+      <label>Character (4096 bytes) <input type="file" name="charset_rom"></label>
+      <label>1541 drive (16384 bytes) <input type="file" name="floppy_rom"></label>
+      <button id="use-roms" type="button">Use these ROMs</button>
+    </section>
+    <section>
+      <h2>Controls</h2>
+      <p>Click the C64's screen, then play with your keyboard. The players take turns at the same keys.</p>
+      <table>
+        <thead><tr><th>Action</th><th>Keys</th></tr></thead>
+        <tbody>
+          <tr><td>Barrel left / right</td><td>Cursor left / right</td></tr>
+          <tr><td>More / less power</td><td>Cursor up / down</td></tr>
+          <tr><td>Fire, and play again after a win</td><td>RETURN or SPACE</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+  <footer>
+    <p>C64 Tank Wars is under the <a href="{{shared}}LICENSE.txt">MIT licence</a>. The emulator is vc64web, under the
+      GPL-3.0: <a href="{{shared}}vc64web/README.md">its licence and source</a>. The ROMs it starts with are the MEGA65
+      project's Open ROMs, under the LGPL-3.0: <a href="{{shared}}open-roms/README.md">their licence and source</a>.</p>
+  </footer>
+</body>
+</html>
