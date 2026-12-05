@@ -12,6 +12,10 @@ Each version folder under src/, such as src/v1 (ADR-1005), builds into its own f
 BASIC V2 listing basic/tankwars.bas into artifacts/<folder>/tankwars-basic.prg, and tools/d64-write.mjs writes both to
 artifacts/<folder>/tankwars.d64 (ADR-1001). A source a folder doesn't have is skipped.
 
+Then tools/site-build.mjs writes the web version into artifacts/site/: each folder built at <folder>/ with its
+page, programs and disk, the newest folder's page at the root, the emulator from vendor/vc64web/ and the Open ROMs
+from vendor/open-roms/ (ADR-1007 to ADR-1009, ADR-1011). node tools/serve.mjs serves it.
+
 64tass is found on PATH, or at the path in the TASS64 environment variable. Node.js is found on PATH, or through
 .template/Use-Node.ps1 where the project has it.
 
@@ -105,3 +109,5 @@ foreach ($folder in $folders) {
     }
     node (Join-Path $root 'tools/d64-write.mjs') (Join-Path $out 'tankwars.d64') "TANK WARS $folder" 'TW' @disk
 }
+
+node (Join-Path $root 'tools/site-build.mjs') @folders
