@@ -74,3 +74,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1006](1006-iteration-folders-live-under-src.md) | Iteration folders live under src/ (amends 1005) | Accepted |
 | [1007](1007-the-web-version-embeds-vc64web-vendored-at-a-pinned-commit.md) | The web version embeds vc64web, vendored at a pinned commit | Accepted |
 | [1008](1008-open-roms-boot-the-web-version-and-commodore-roms-come-from-the-visitor.md) | Open ROMs boot the web version, and Commodore's ROMs come from the visitor | Accepted |
+| [1009](1009-github-pages-serves-every-version-folder-rebuilt-at-each-release.md) | GitHub Pages serves every version folder, rebuilt at each release | Accepted |
