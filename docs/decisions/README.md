@@ -75,3 +75,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1007](1007-the-web-version-embeds-vc64web-vendored-at-a-pinned-commit.md) | The web version embeds vc64web, vendored at a pinned commit | Accepted |
 | [1008](1008-open-roms-boot-the-web-version-and-commodore-roms-come-from-the-visitor.md) | Open ROMs boot the web version, and Commodore's ROMs come from the visitor | Accepted |
 | [1009](1009-github-pages-serves-every-version-folder-rebuilt-at-each-release.md) | GitHub Pages serves every version folder, rebuilt at each release | Accepted |
+| [1010](1010-each-disk-starts-with-a-basic-v2-menu-from-its-version-folder.md) | Each disk starts with a BASIC V2 menu from its version folder | Accepted |

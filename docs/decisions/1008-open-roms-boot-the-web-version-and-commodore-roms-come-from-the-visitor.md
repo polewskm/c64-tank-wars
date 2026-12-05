@@ -56,7 +56,9 @@ DEV.210823.FC.1, unchanged at commit `ad178dbe` of 2026-05-16).
 
 - Story #23's page starts with the assembly version, and its test of the BASIC version and the disk uses the tester's
   own ROMs, which never enter the repository.
-- The disk menu (ADR-1010) runs only on Commodore's ROMs too.
+- The disk menu
+  ([ADR-1010](1010-each-disk-starts-with-a-basic-v2-menu-from-its-version-folder.md)) runs only on Commodore's ROMs
+  too.
 - The assembly version runs on Open ROMs while it calls the KERNAL through its jump table, and its RUN/STOP and RESTORE
   handler, which calls `$F6BC` and `$FE66` inside Commodore's KERNAL, wasn't tried there, so #23 tries it.
 - When Open ROMs' BASIC runs `src/v1/basic/tankwars.bas` unchanged (its `LICENSE` already names BASIC files under
@@ -65,7 +67,8 @@ DEV.210823.FC.1, unchanged at commit `ad178dbe` of 2026-05-16).
 ## References
 
 - [ADR-1000](1000-the-game-is-written-in-basic-v2-and-6502-assembly-side-by-side.md),
-  [ADR-1007](1007-the-web-version-embeds-vc64web-vendored-at-a-pinned-commit.md) and ADR-1010.
+  [ADR-1007](1007-the-web-version-embeds-vc64web-vendored-at-a-pinned-commit.md) and
+  [ADR-1010](1010-each-disk-starts-with-a-basic-v2-menu-from-its-version-folder.md).
 - <https://github.com/MEGA65/open-roms> and its `STATUS.md`.
 - <https://github.com/microsoft/BASIC-M6502>.
 - <https://github.com/vc64web/virtualc64web/wiki/vc64webplayer_roms>.
