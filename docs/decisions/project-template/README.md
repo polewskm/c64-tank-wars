@@ -107,3 +107,9 @@ never brings a number the project already uses
 | [0091](0091-the-landing-check-counts-the-approvers-approval-of-the-head-where-its-secret-cant-be-read.md) | Where the approver's secret can't be read, `.template/Test-MergeGate.ps1 -Landing -PullRequest <n>` counts the approver as set up when its newest review approves the pull request's head; a 404 stays missing (amends 0064) |
 | [0092](0092-every-command-files-the-problems-and-lessons-of-its-run-as-issues.md) | Every command and prompt the template ships, except `execute-step`, ends by filing the problems its run met with a shipped command, script or file as issues labelled `feedback` in the repository the Landing section's `template-feedback` line names, `NCodeGroup/project-template` by default, and its lessons about the project as follow-ups, commenting on an open issue that covers one instead (amends 0090) |
 | [0093](0093-a-follow-up-is-filed-in-the-repository-whose-files-it-changes.md) | A follow-up whose files are in another repository names that repository on its line, and `/ship-plan` files it there with that repository's own label; a read that fails files nothing and lists it (amends 0007) |
+
+## Node.js
+
+| ADR | Decision |
+| --- | --- |
+| [0200](0200-nodejs-comes-from-nvs-and-a-node-version-file.md) | A project that needs Node.js selects it with nvs and a `.node-version` file; scripts put it on `PATH` for agents (amended by 0040) |

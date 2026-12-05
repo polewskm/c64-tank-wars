@@ -13,7 +13,7 @@ project_description: A Tank Wars (1990) style artillery duel for the Commodore 6
 project_name: C64 Tank Wars
 stack: other
 test_command: ./build/test.ps1
-uses_node: false
+uses_node: true
 workflow_tools:
 - claude
 - copilot

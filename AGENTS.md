@@ -42,31 +42,38 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - max-review-rounds: 3
 - board: none
 - planning: none
-- prelude: none
+- prelude: ./.template/Use-Node.ps1
 - template-feedback: NCodeGroup/project-template
 
 ## Conventions
 
-- **Two versions, one game.** `src/basic/tankwars.bas` (stock BASIC V2, no machine code) and `src/asm/tankwars.asm`
-  (64tass) gain the same features in the same iteration ([ADR-1000](docs/decisions/1000-the-game-is-written-in-basic-v2-and-6502-assembly-side-by-side.md)).
+- **Two versions, one game.** Each iteration's `basic/tankwars.bas` (stock BASIC V2, no machine code) and`
+  `asm/tankwars.asm` (64tass) gain the same features in the same iteration ([ADR-1000](docs/decisions/1000-the-game-is-written-in-basic-v2-and-6502-assembly-side-by-side.md)).
   [docs/designs/game-design.md](docs/designs/game-design.md) is the design both follow: memory maps, physics constants,
   controls. Change it in the same pull request as a change to any of them.
-- **Iterations.** Each iteration is an epic (label `epic`) and one release; its stories are its sub-issues. Split the next
-  epic with `/decompose-issue` only when its turn comes, using what the last iteration taught.
+- **Iterations.** Each iteration is an epic (label `epic`), a major version and a folder, `iterations/v<major>`; its
+  stories are its sub-issues. Fixes are patch releases and small additions minor ones, made in place in their major
+  version's folder; `iterations/v<major>.<minor>` exists only when asked for, and holds that minor version onwards
+  ([ADR-1005](docs/decisions/1005-each-iteration-is-a-major-version-with-a-folder-of-its-own.md)). A new iteration's first
+  step copies the newest folder to the next major version and adds it to [iterations/README.md](iterations/README.md);
+  earlier folders change only for their own patch releases. Split the next epic with `/decompose-issue` only when its
+  turn comes, using what the last iteration taught.
 - **Issue types.** This repository is owned by a user, whose issue types are Task, Bug and Feature: an Epic is a
   `Feature` with the `epic` label, a Story is a `Feature`, a decision record or chore is a `Task`. Ignore the
   template's Epic and Story type names where they would fail.
-- **Tooling** is Node.js ES modules using only Node's built-in modules (`tools/*.mjs`), with PowerShell 7 as glue
+- **Tooling** is Node.js ES modules using only Node's built-in modules (`tools/*.mjs`), with PowerShell 7.6 or later as glue
   (`build/*.ps1`); never Python ([ADR-1001](docs/decisions/1001-64tass-and-nodejs-build-every-program-and-disk.md)).
 - **BASIC listings** are petcat-style text: lower-case keywords, `{codes}` inside strings, one numbered line per line,
   each line at most 80 characters as `LIST` shows it, so it can be edited on a real C64.
 - **Assembly** is 64tass syntax. Guard each memory region's end with `.cerror`, and keep the memory map in the design
-  in step with the code.
+  in step with the code. `size(label)` covers only the line the label is on: measure a table of several lines with an
+  end label (`body_end - body`).
 - **Machines.** A change is tried on a PAL and an NTSC C64 before it lands
   ([ADR-1002](docs/decisions/1002-the-game-targets-a-stock-c64-pal-or-ntsc.md)): any VICE
-  (`x64sc -autostart artifacts/tankwars.d64`, `-ntsc` or `-pal`) or, when the session has it, the `c64` MCP server, a
+  (`x64sc -autostart artifacts/v1/tankwars.d64`, `-ntsc` or `-pal`) or, when the session has it, the `c64` MCP server, a
   VICE with a build server: write the sources into its library, build and run them there, look with `screenshot`, and
-  play with `joystick` and `press_keys`.
+  play with `hold_joystick` (a held state; short `joystick` taps can be missed) and `type_text` for keys. Its
+  `tokenize_basic` is VICE's petcat: its bytes for `iterations/v1/basic/tankwars.bas` match `artifacts/v1/tankwars-basic.prg`.
 - **Journal.** [docs/journal.md](docs/journal.md) keeps, per iteration, the prompts that steered it and what it taught,
   so the project's progress can be followed and reproduced. Add to it in each iteration's last pull request. A lesson
   that is a rule goes into this file or an ADR as well.

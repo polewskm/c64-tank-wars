@@ -12,6 +12,8 @@
     steps the Copilot setup runs for the stack, in the same order, each run line as that workflow writes it and under
     the same hashFiles() condition, which Test-HashFiles applies here (the template's ADR-0062, in
     docs/decisions/project-template/). The template's tests fail when the two drift apart.
+    The workflow's Node.js setup has a stand-in here: .template/Initialize-Nvs.ps1 installs the .node-version release
+    with nvs and sets up the bash and PowerShell profiles to use it.
     A step the project adds to copilot-setup-steps.yml doesn't reach this script: add it to devcontainer.json's
     postCreateCommand, which is the project's.
 
@@ -37,4 +39,11 @@ function Test-HashFiles([string[]]$Pattern) {
         if ($found) { return $true }
     }
     $false
+}
+
+# The Node.js .node-version names, with nvs, for the frontend or tooling the build runs. nvs runs commands that fail on
+# purpose, such as a check for a release it hasn't installed yet, so their exit codes are left to it.
+& {
+    $PSNativeCommandUseErrorActionPreference = $false
+    ./.template/Initialize-Nvs.ps1
 }

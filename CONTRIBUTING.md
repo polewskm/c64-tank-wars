@@ -7,7 +7,9 @@ This repository is public for transparency and doesn't take outside contribution
 A GitHub Codespace or a dev container has Git and PowerShell 7: [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) installs them when it is created. Without one, install:
 
 - Git, and PowerShell 7.6 or later (`pwsh`): every command here runs from the repository root in PowerShell 7.6 or later.
-- The tools the build and test commands below run.
+- [Node.js](https://nodejs.org/), the major version in `.node-version`: it runs the BASIC tokenizer and the disk writer in `tools/`. With [nvs](https://github.com/jasongin/nvs), `./.template/Use-Node.ps1` picks it.
+- [64tass](https://tass64.sourceforge.net/), the assembler: `apt install 64tass`, `brew install 64tass`, or the Windows binary from [its downloads](https://sourceforge.net/projects/tass64/files/binaries/); put it on `PATH` or set `TASS64` to its path.
+- To play what you build: [VICE](https://vice-emu.sourceforge.io/), such as `x64sc -autostart artifacts/tankwars.d64` (add `-ntsc` or `-pal`), or any emulator that loads a `.prg` or `.d64`.
 - On Windows, `git config --global core.longpaths true`, once: a plan's worktree under `.claude/worktrees/` can pass Windows' 260-character path limit.
 
 ## Set Up

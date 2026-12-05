@@ -26,8 +26,6 @@ Fixes go into the default branch and the next release. Only the latest release i
 
 ## Verify a Release
 
-Releases are immutable: once one is published, its tag and files can't change, and GitHub signs an attestation of them. `gh release verify <tag> --repo OWNER/REPO` checks a release's attestation, and `gh release verify-asset <tag> <file> --repo OWNER/REPO` checks a file downloaded from it. Replace OWNER/REPO with this repository's path.
-
 While the repository is public, the Tag and publish release workflow signs each release tag with [gitsign](https://github.com/sigstore/gitsign), through Sigstore's keyless signing, so no signing key exists to leak. With gitsign installed, check a tag in a clone of the repository, replacing OWNER/REPO with its path:
 
 ```shell

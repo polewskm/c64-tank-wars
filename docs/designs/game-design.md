@@ -1,6 +1,6 @@
 # Design: C64 Tank Wars
 
-- **Status:** Accepted
+- **Status:** In progress (phase 1 of 9)
 - **Date:** 2026-12-05
 - **Issue:** [#2](https://github.com/polewskm/c64-tank-wars/issues/2) and the epics after it
 - **Authors:** Marcin Polewski
@@ -15,7 +15,8 @@ each a release.
 
 ## Goals and Non-Goals
 
-- **G1.** Every iteration is playable on its own and ships as a GitHub release with `.prg` and `.d64` files.
+- **G1.** Every iteration is playable on its own, ships as a GitHub release with `.prg` and `.d64` files, and stays in
+  the repository as a folder of its own.
 - **G2.** The BASIC V2 and assembly versions offer the same game in each iteration, each in its own style and speed.
 - **G3.** One or two human players, or the computer against either, with computer against computer as a demo.
 - **G4.** Angle and power are the controls, with the joystick in either port or the keyboard ([D4](#decisions)).
@@ -93,7 +94,13 @@ quadrant picks the signs. BASIC does the same arithmetic in floating point.
   fill a cell from the bottom, two 4-pixel half-columns per character, from a height map of 80 columns.
 - **Barrel:** 13 frames (every 15 degrees) are drawn into sprite memory with `SIN` and `COS` at start-up, which takes a
   few seconds and says so.
-- **Speed:** each flight step is a handful of statements, roughly 100 steps a second.
+- **Screen:** a blue background with the ROM characters: the status line in the current player's colour, the ground two
+  rows of reversed spaces, green over brown.
+- **Speed:** BASIC runs about 16 loops of the flight a second, so each loop takes three of the assembly version's steps:
+  the velocity is tripled, gravity multiplied by nine, and the vertical start speed raised by three times gravity,
+  which puts the shell on exactly the assembly version's path at every third step. A shell then moves up to 13 pixels a
+  loop, more than a tank is tall, so any position at or below the top of a tank's box, within 9 pixels of its centre,
+  hits it.
 
 ### Controls
 
@@ -108,10 +115,12 @@ while it is pushed the keyboard is ignored and its buffer emptied, which stops i
 
 ### Build and release
 
-`./build/build.ps1` assembles `src/asm/tankwars.asm` with 64tass into `artifacts/tankwars.prg`, tokenizes
-`src/basic/tankwars.bas` into `artifacts/tankwars-basic.prg` with `tools/basic-tokenize.mjs`, and writes both to
-`artifacts/tankwars.d64` with `tools/d64-write.mjs` ([D2](#decisions)). CI runs it on every pull request; each GitHub
-release carries the three files.
+Each iteration is a major version with a folder of its own, `iterations/v<major>`, holding its `basic/tankwars.bas`
+and `asm/tankwars.asm` ([D6](#decisions)); fixes and small additions are patch and minor releases made in place.
+`./build/build.ps1` builds every folder into `artifacts/<folder>/`: 64tass assembles `tankwars.prg`,
+`tools/basic-tokenize.mjs` tokenizes `tankwars-basic.prg`, and `tools/d64-write.mjs` writes both to `tankwars.d64`
+([D2](#decisions)). CI runs it on every pull request; each GitHub release carries the three files built from the folder
+that holds its version, which `tools/iterations.mjs <version>` names.
 
 ## Security Analysis
 
@@ -144,6 +153,9 @@ The programs themselves run offline on an 8-bit computer and handle no data from
 - **D5.** Assembly draws terrain on a hi-res bitmap from a per-pixel height map; BASIC draws it with characters; both
   use sprites for tanks, shells and explosions.
   [ADR-1004](../decisions/1004-bitmap-terrain-in-assembly-character-terrain-in-basic-sprites-for-the-rest.md).
+- **D6.** Each iteration is a major version with its folder in `iterations/`; patch and minor releases change it in
+  place, and a minor version gets a folder only when asked for.
+  [ADR-1005](../decisions/1005-each-iteration-is-a-major-version-with-a-folder-of-its-own.md).
 
 ## Open Questions
 
@@ -156,15 +168,15 @@ The programs themselves run offline on an 8-bit computer and handle no data from
 
 ## Rollout and Phases
 
-Each phase is an epic and a release.
+Each phase is an epic, a major version and a folder in [iterations/](../../iterations/README.md).
 
-1. [#2](https://github.com/polewskm/c64-tank-wars/issues/2) Walking skeleton (v0.1.0): the duel on flat ground, the
+1. [#2](https://github.com/polewskm/c64-tank-wars/issues/2) Walking skeleton (v1.0.0): the duel on flat ground, the
    build and the release pipeline.
-2. [#3](https://github.com/polewskm/c64-tank-wars/issues/3) Terrain and the setup screen (v0.2.0).
-3. [#4](https://github.com/polewskm/c64-tank-wars/issues/4) Wind (v0.3.0).
-4. [#5](https://github.com/polewskm/c64-tank-wars/issues/5) Computer opponent and demo mode (v0.4.0).
-5. [#6](https://github.com/polewskm/c64-tank-wars/issues/6) Sound (v0.5.0).
-6. [#7](https://github.com/polewskm/c64-tank-wars/issues/7) Weather (v0.6.0).
+2. [#3](https://github.com/polewskm/c64-tank-wars/issues/3) Terrain and the setup screen (v2.0.0).
+3. [#4](https://github.com/polewskm/c64-tank-wars/issues/4) Wind (v3.0.0).
+4. [#5](https://github.com/polewskm/c64-tank-wars/issues/5) Computer opponent and demo mode (v4.0.0).
+5. [#6](https://github.com/polewskm/c64-tank-wars/issues/6) Sound (v5.0.0).
+6. [#7](https://github.com/polewskm/c64-tank-wars/issues/7) Weather (v6.0.0).
 7. [#8](https://github.com/polewskm/c64-tank-wars/issues/8) XC=BASIC version.
 8. [#9](https://github.com/polewskm/c64-tank-wars/issues/9) Play anywhere: disk menu, web emulators, the C64 Ultimate.
 9. [#10](https://github.com/polewskm/c64-tank-wars/issues/10) Weapons, money and more players.
@@ -173,5 +185,5 @@ Each phase is an epic and a release.
 
 - Tank Wars (1990) on [MobyGames](https://www.mobygames.com/game/67542/tank-wars/).
 - [64tass manual](https://tass64.sourceforge.net/).
-- VICE's [petcat](https://vice-emu.sourceforge.io/vice_15.html) listing format, which `src/basic/` follows.
+- VICE's [petcat](https://vice-emu.sourceforge.io/vice_15.html) listing format, which each iteration's `basic/tankwars.bas` follows.
 - The [1541 disk format](http://unusedino.de/ec64/technical/formats/d64.html).

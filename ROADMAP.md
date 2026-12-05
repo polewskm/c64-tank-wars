@@ -13,14 +13,14 @@ maintainers say whether it fits.
 Each iteration is an epic and a playable release; [docs/designs/game-design.md](docs/designs/game-design.md) holds the
 design they share.
 
-- **Walking skeleton** (v0.1.0): the duel on flat ground in BASIC and assembly, built and released by CI
+- **Walking skeleton** (v1.0.0): the duel on flat ground in BASIC and assembly, built and released by CI
   ([#2](https://github.com/polewskm/c64-tank-wars/issues/2)).
-- **Terrain and the setup screen** (v0.2.0): generated hills and mountains, craters, health
+- **Terrain and the setup screen** (v2.0.0): generated hills and mountains, craters, health
   ([#3](https://github.com/polewskm/c64-tank-wars/issues/3)).
-- **Wind** (v0.3.0) ([#4](https://github.com/polewskm/c64-tank-wars/issues/4)).
-- **Computer opponent and demo mode** (v0.4.0) ([#5](https://github.com/polewskm/c64-tank-wars/issues/5)).
-- **Sound** (v0.5.0) ([#6](https://github.com/polewskm/c64-tank-wars/issues/6)).
-- **Weather** (v0.6.0) ([#7](https://github.com/polewskm/c64-tank-wars/issues/7)).
+- **Wind** (v3.0.0) ([#4](https://github.com/polewskm/c64-tank-wars/issues/4)).
+- **Computer opponent and demo mode** (v4.0.0) ([#5](https://github.com/polewskm/c64-tank-wars/issues/5)).
+- **Sound** (v5.0.0) ([#6](https://github.com/polewskm/c64-tank-wars/issues/6)).
+- **Weather** (v6.0.0) ([#7](https://github.com/polewskm/c64-tank-wars/issues/7)).
 - **XC=BASIC version** ([#8](https://github.com/polewskm/c64-tank-wars/issues/8)).
 - **Play anywhere**: a disk menu, web emulators and the C64 Ultimate
   ([#9](https://github.com/polewskm/c64-tank-wars/issues/9)).

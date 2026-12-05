@@ -4,34 +4,36 @@
 
 <#
 .SYNOPSIS
-Builds the C64 programs and their disk image into artifacts/.
+Builds every iteration's C64 programs and disk image into artifacts/.
 
 .DESCRIPTION
-Assembles src/asm/tankwars.asm with 64tass into artifacts/tankwars.prg, tokenizes the BASIC V2 listing
-src/basic/tankwars.bas into artifacts/tankwars-basic.prg with tools/basic-tokenize.mjs, and writes both to
-artifacts/tankwars.d64 with tools/d64-write.mjs (ADR-1001). A source that doesn't exist yet is skipped.
+Each version folder under iterations/, such as iterations/v1 (ADR-1005), builds into its own folder under artifacts/:
+64tass assembles asm/tankwars.asm into artifacts/<folder>/tankwars.prg, tools/basic-tokenize.mjs tokenizes the
+BASIC V2 listing basic/tankwars.bas into artifacts/<folder>/tankwars-basic.prg, and tools/d64-write.mjs writes both to
+artifacts/<folder>/tankwars.d64 (ADR-1001). A source a folder doesn't have is skipped.
 
 64tass is found on PATH, or at the path in the TASS64 environment variable. Node.js is found on PATH, or through
 .template/Use-Node.ps1 where the project has it.
 
+.PARAMETER Iteration
+Builds only this version folder, such as v1.
+
 .EXAMPLE
 ./build/build.ps1
+
+.EXAMPLE
+./build/build.ps1 -Iteration v1
 #>
 [CmdletBinding()]
-param()
+param(
+    [string]$Iteration
+)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
 $root = Split-Path -Parent $PSScriptRoot
 $artifacts = Join-Path $root 'artifacts'
-$asm = Join-Path $root 'src/asm/tankwars.asm'
-$basic = Join-Path $root 'src/basic/tankwars.bas'
-
-if (-not (Test-Path -LiteralPath $asm) -and -not (Test-Path -LiteralPath $basic)) {
-    Write-Output 'Nothing to build yet: neither src/asm/tankwars.asm nor src/basic/tankwars.bas exists.'
-    return
-}
 
 function Find-Node {
     if (Get-Command node -ErrorAction SilentlyContinue) {
@@ -60,26 +62,46 @@ function Find-64tass {
     return $command.Source
 }
 
-New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
 Find-Node
-$disk = @()
-
-if (Test-Path -LiteralPath $asm) {
-    $tass = Find-64tass
-    $prg = Join-Path $artifacts 'tankwars.prg'
-    & $tass --quiet --case-sensitive --ascii -Wall `
-        --output $prg `
-        --list (Join-Path $artifacts 'tankwars.lst') `
-        --labels (Join-Path $artifacts 'tankwars.lbl') `
-        $asm
-    Write-Output "$prg`: $((Get-Item -LiteralPath $prg).Length) bytes"
-    $disk += "TANK WARS=$prg"
+$folders = @(node (Join-Path $root 'tools/iterations.mjs') | ConvertFrom-Json)
+if ($Iteration) {
+    if ($folders -notcontains $Iteration) {
+        throw "iterations/$Iteration doesn't exist; the folders are: $($folders -join ', ')."
+    }
+    $folders = @($Iteration)
+}
+if ($folders.Count -eq 0) {
+    Write-Output 'Nothing to build yet: iterations/ has no version folders.'
+    return
 }
 
-if (Test-Path -LiteralPath $basic) {
-    $prg = Join-Path $artifacts 'tankwars-basic.prg'
-    node (Join-Path $root 'tools/basic-tokenize.mjs') $basic $prg
-    $disk += "TANK WARS BASIC=$prg"
-}
+foreach ($folder in $folders) {
+    $source = Join-Path $root "iterations/$folder"
+    $out = Join-Path $artifacts $folder
+    $asm = Join-Path $source 'asm/tankwars.asm'
+    $basic = Join-Path $source 'basic/tankwars.bas'
+    New-Item -ItemType Directory -Force -Path $out | Out-Null
+    $disk = @()
 
-node (Join-Path $root 'tools/d64-write.mjs') (Join-Path $artifacts 'tankwars.d64') 'C64 TANK WARS' 'TW' @disk
+    if (Test-Path -LiteralPath $asm) {
+        $prg = Join-Path $out 'tankwars.prg'
+        & (Find-64tass) --quiet --case-sensitive --ascii -Wall `
+            --output $prg `
+            --list (Join-Path $out 'tankwars.lst') `
+            --labels (Join-Path $out 'tankwars.lbl') `
+            $asm
+        Write-Output "$prg`: $((Get-Item -LiteralPath $prg).Length) bytes"
+        $disk += "TANK WARS=$prg"
+    }
+
+    if (Test-Path -LiteralPath $basic) {
+        $prg = Join-Path $out 'tankwars-basic.prg'
+        node (Join-Path $root 'tools/basic-tokenize.mjs') $basic $prg
+        $disk += "TANK WARS BASIC=$prg"
+    }
+
+    if ($disk.Count -eq 0) {
+        throw "iterations/$folder has neither asm/tankwars.asm nor basic/tankwars.bas."
+    }
+    node (Join-Path $root 'tools/d64-write.mjs') (Join-Path $out 'tankwars.d64') "TANK WARS $folder" 'TW' @disk
+}

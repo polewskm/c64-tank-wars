@@ -1,6 +1,6 @@
 # 1001. 64tass and Node.js build every program and disk
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1005)
 - **Date:** 2026-12-05
 - **Deciders:** Marcin Polewski
 

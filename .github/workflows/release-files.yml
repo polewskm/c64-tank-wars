@@ -1,0 +1,122 @@
+name: Release files
+
+# Attaches the programs and the disk to each release: tankwars-<tag>.prg, tankwars-basic-<tag>.prg and
+# tankwars-<tag>.d64, built from the release's tagged commit out of the iterations/ folder that holds its version, such as
+# iterations/v1 for v1.0.2 (the project's ADR-1005). tag-release.yml publishes the release and its token starts
+# no other workflow, so this one follows its runs, and acts only when that run's Tag and publish job succeeded, which
+# means it tagged the commit the run was on (the template's ADR-0016). Run workflow attaches them to a release named
+# by its tag, such as after a failed run. The repository keeps mutable releases so files can be attached after
+# publishing (the template's ADR-0028).
+
+on:
+  workflow_run:
+    workflows: [Tag and publish release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release's tag, such as v0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  find:
+    name: Find the release
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: pwsh
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+    steps:
+      - name: Find the tag
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:EVENT -eq 'workflow_dispatch') {
+            if ($env:INPUT_TAG -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "'$env:INPUT_TAG' isn't a version tag." }
+            $tag = $env:INPUT_TAG
+          } else {
+            $job = gh api "repos/$env:REPO/actions/runs/$env:RUN_ID/jobs" --jq '.jobs[] | select(.name == "Tag and publish") | .conclusion'
+            if ($job -ne 'success') {
+              Write-Output "The run published no release (Tag and publish: '$job')."
+              return
+            }
+            $tag = gh api "repos/$env:REPO/tags?per_page=100" --jq ".[] | select(.commit.sha == `"$env:HEAD_SHA`") | .name" |
+              Where-Object { $_ -match '^v\d' } | Select-Object -First 1
+            if (-not $tag) { throw "No version tag points at $env:HEAD_SHA." }
+          }
+          gh release view $tag --repo $env:REPO --json tagName | Out-Null
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          Write-Output "Release $tag"
+
+  attach:
+    name: Attach the programs
+    needs: find
+    if: needs.find.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.find.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Install 64tass
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq 64tass
+      - name: Find the iteration
+        id: iteration
+        env:
+          TAG: ${{ needs.find.outputs.tag }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $folder = node tools/iterations.mjs $env:TAG
+          "folder=$folder" >> $env:GITHUB_OUTPUT
+          Write-Output "$env:TAG is in iterations/$folder"
+      - name: Build and test
+        run: |
+          ./build/build.ps1
+          ./build/test.ps1
+      - name: Attach the files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.find.outputs.tag }}
+          FOLDER: ${{ steps.iteration.outputs.folder }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $files = foreach ($name in 'tankwars.prg', 'tankwars-basic.prg', 'tankwars.d64') {
+            $source = Join-Path artifacts $env:FOLDER $name
+            if (Test-Path -LiteralPath $source) {
+              $target = Join-Path artifacts ($name -replace '\.(prg|d64)$', "-$env:TAG.`$1")
+              Copy-Item -LiteralPath $source -Destination $target
+              $target
+            }
+          }
+          gh release upload $env:TAG @files --repo $env:REPO --clobber
+          $files | ForEach-Object { Write-Output "Attached $(Split-Path -Leaf $_)" }
