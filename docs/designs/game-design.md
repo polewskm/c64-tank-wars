@@ -159,6 +159,21 @@ The programs themselves run offline on an 8-bit computer and handle no data from
   [ADR-1005](../decisions/1005-each-iteration-is-a-major-version-with-a-folder-of-its-own.md), with the folders under `src/`
   ([ADR-1006](../decisions/1006-iteration-folders-live-under-src.md)).
 
+### Play anywhere
+
+- **D7.** The web version embeds vc64web, VirtualC64's web port (GPL-3.0), vendored unmodified at a pinned commit in
+  `vendor/vc64web/` and kept apart from the page in an `<iframe>`.
+  [ADR-1007](../decisions/1007-the-web-version-embeds-vc64web-vendored-at-a-pinned-commit.md).
+- **D8.** The web version boots the MEGA65 project's Open ROMs, which run the assembly version; the BASIC version and
+  the disk need Commodore's ROMs, which only the visitor supplies.
+  [ADR-1008](../decisions/1008-open-roms-boot-the-web-version-and-commodore-roms-come-from-the-visitor.md).
+- **D9.** GitHub Pages serves each version folder at `/<folder>/` and the newest at the root, rebuilt from the newest
+  release's commit by a workflow of its own at each release.
+  [ADR-1009](../decisions/1009-github-pages-serves-every-version-folder-rebuilt-at-each-release.md).
+- **D10.** Each version folder's `menu/menu.bas`, a BASIC V2 listing, is its disk's first file and starts the pick by
+  printing `LOAD` and `RUN` and filling the keyboard buffer.
+  [ADR-1010](../decisions/1010-each-disk-starts-with-a-basic-v2-menu-from-its-version-folder.md).
+
 ## Open Questions
 
 - **Q1.** How terrain is generated (midpoint displacement, sums of sine waves, or both) and how a seed is shown so a
