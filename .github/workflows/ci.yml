@@ -46,12 +46,28 @@ jobs:
       # Each source file starts with the copyright line and the SPDX license line (ADR-0027).
       - name: Check the file headers
         run: ./.template/Test-FileHeaders.ps1
+      # The assembler for src/asm (the project's ADR-1001).
+      - name: Install 64tass
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq 64tass
+          64tass --version
       - name: Build
         run: |
           ./build/build.ps1
       - name: Test
         run: |
           ./build/test.ps1
+      # The programs and the disk, to try a pull request in an emulator before it merges.
+      - name: Upload the programs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: c64-tank-wars
+          path: |
+            artifacts/*.prg
+            artifacts/*.d64
+          retention-days: 30
+          if-no-files-found: ignore
 
   # Checks every Markdown file Git tracks outside a vendor/ folder, whose copies keep their source's links: each
   # relative link and heading anchor points to something that exists. The merge gate requires this job (the template's
