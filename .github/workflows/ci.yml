@@ -37,6 +37,10 @@ jobs:
           # The decision index check compares the records with the default branch, so it needs every branch's history.
           fetch-depth: 0
           persist-credentials: false
+      # The Node.js .node-version names, for the frontend or tooling the build runs (ADR-0200).
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
       - name: Check the decision index
         run: ./.template/Test-AdrIndex.ps1
       # Each source file starts with the copyright line and the SPDX license line (ADR-0027).

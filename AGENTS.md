@@ -42,7 +42,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - max-review-rounds: 3
 - board: none
 - planning: none
-- prelude: none
+- prelude: ./.template/Use-Node.ps1
 - template-feedback: NCodeGroup/project-template
 
 ## Conventions
@@ -56,7 +56,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - **Issue types.** This repository is owned by a user, whose issue types are Task, Bug and Feature: an Epic is a
   `Feature` with the `epic` label, a Story is a `Feature`, a decision record or chore is a `Task`. Ignore the
   template's Epic and Story type names where they would fail.
-- **Tooling** is Node.js ES modules using only Node's built-in modules (`tools/*.mjs`), with PowerShell 7 as glue
+- **Tooling** is Node.js ES modules using only Node's built-in modules (`tools/*.mjs`), with PowerShell 7.6 or later as glue
   (`build/*.ps1`); never Python ([ADR-1001](docs/decisions/1001-64tass-and-nodejs-build-every-program-and-disk.md)).
 - **BASIC listings** are petcat-style text: lower-case keywords, `{codes}` inside strings, one numbered line per line,
   each line at most 80 characters as `LIST` shows it, so it can be edited on a real C64.
