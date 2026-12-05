@@ -1,6 +1,6 @@
 # 1007. The web version embeds vc64web, vendored at a pinned commit
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1011)
 - **Date:** 2026-12-05
 - **Deciders:** Marcin Polewski
 
