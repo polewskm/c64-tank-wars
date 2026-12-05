@@ -14,7 +14,7 @@ For an agent working for someone without write access to this repository. First 
 
 - @.github/instructions/project-template.instructions.md — the plan-then-execute workflow and base conventions, from the project template. Template updates replace it; never edit it. To change one of its rules, override it below or in a listed file.
 - `docs/decisions/` — this project's architecture decision records, and in `project-template/` the template's; read the ones a change touches before deciding otherwise.
-- Project instruction files: add one line for each, `@<path> — what it covers`.
+- @docs/designs/game-design.md — the game's design: screen, rules, physics, memory maps and controls of both versions, and the iterations.
 
 ## Commands
 
@@ -47,4 +47,26 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 
 ## Conventions
 
-- (Add the project's conventions here, and any template rule this project overrides.)
+- **Two versions, one game.** `src/basic/tankwars.bas` (stock BASIC V2, no machine code) and `src/asm/tankwars.asm`
+  (64tass) gain the same features in the same iteration ([ADR-1000](docs/decisions/1000-the-game-is-written-in-basic-v2-and-6502-assembly-side-by-side.md)).
+  [docs/designs/game-design.md](docs/designs/game-design.md) is the design both follow: memory maps, physics constants,
+  controls. Change it in the same pull request as a change to any of them.
+- **Iterations.** Each iteration is an epic (label `epic`) and one release; its stories are its sub-issues. Split the next
+  epic with `/decompose-issue` only when its turn comes, using what the last iteration taught.
+- **Issue types.** This repository is owned by a user, whose issue types are Task, Bug and Feature: an Epic is a
+  `Feature` with the `epic` label, a Story is a `Feature`, a decision record or chore is a `Task`. Ignore the
+  template's Epic and Story type names where they would fail.
+- **Tooling** is Node.js ES modules using only Node's built-in modules (`tools/*.mjs`), with PowerShell 7 as glue
+  (`build/*.ps1`); never Python ([ADR-1001](docs/decisions/1001-64tass-and-nodejs-build-every-program-and-disk.md)).
+- **BASIC listings** are petcat-style text: lower-case keywords, `{codes}` inside strings, one numbered line per line,
+  each line at most 80 characters as `LIST` shows it, so it can be edited on a real C64.
+- **Assembly** is 64tass syntax. Guard each memory region's end with `.cerror`, and keep the memory map in the design
+  in step with the code.
+- **Machines.** A change is tried on a PAL and an NTSC C64 before it lands
+  ([ADR-1002](docs/decisions/1002-the-game-targets-a-stock-c64-pal-or-ntsc.md)): any VICE
+  (`x64sc -autostart artifacts/tankwars.d64`, `-ntsc` or `-pal`) or, when the session has it, the `c64` MCP server, a
+  VICE with a build server: write the sources into its library, build and run them there, look with `screenshot`, and
+  play with `joystick` and `press_keys`.
+- **Journal.** [docs/journal.md](docs/journal.md) keeps, per iteration, the prompts that steered it and what it taught,
+  so the project's progress can be followed and reproduced. Add to it in each iteration's last pull request. A lesson
+  that is a rule goes into this file or an ADR as well.
