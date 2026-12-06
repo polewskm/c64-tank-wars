@@ -555,6 +555,10 @@ scroll_bits
         bne scroll_bits
         lda #$80
         sta $f1
+        lda $c9
+        bmi scroll_row
+        dec $c9
+scroll_row
         lda $d6
         beq scroll_end
         dec $d6
