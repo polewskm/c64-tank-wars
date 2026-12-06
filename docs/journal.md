@@ -132,3 +132,63 @@ emulator to embed, and which ROMs it may boot, since Commodore's aren't freely r
 - The template's release script needs `CHANGELOG.md` to exist even when every entry lives in `changelog.d/`: v1.0.0's
   merge tagged nothing ("CHANGELOG.md is missing: nothing to publish") until a pull request added the file's skeleton.
   The release-files workflow also learned that a merge which releases nothing isn't a failure.
+
+## Play anywhere: the web version, the disk menu and the C64 Ultimate (2026-12-05 to 2026-12-06)
+
+Epic [#9](https://github.com/polewskm/c64-tank-wars/issues/9), stories #21 to #27, run by `/run-epic` on autopilot in
+GitHub Copilot in VS Code.
+
+### Prompts
+
+Marcin, in order:
+
+> `/run-epic 9`
+
+> `/run-epic #9 mode:autopilot`
+
+> github security left some feedback, can you remediate and close them out please?
+
+> i also left a comment
+
+The comment, on pull request #31, the web version, then plain JavaScript:
+
+> our preference is Typescript not Javascript
+
+> also, in that epic, consider whether project-template should have a related/child task to have the standard
+> mentioned/documented there so that when its adopted in our projects, this isnt relitigated again
+
+> shouldnt that epic also have a project-template issue mention that docs and brand should be used for any of our
+> deployables that want a frontend?
+
+> fyi, I already setup the pages configuration to use `c64.ncode.io` for hosting
+
+> for now, use our own theming and marks, the DNS may change but it will always be rooted to some domain
+
+> yes, use NCode branding and themeing
+
+> obvisouly add Commodore 64, vintage computers, ROMs, and other similar (free) images and marks where applicable.
+
+> `/run-epic #9 mode:autopilot`
+
+With a screenshot of the Pages workflow's run, its build and deploy jobs skipped:
+
+> was wasnt the entire pipeline ran?
+
+> fix it so that the next PR publishes as expected
+
+> 40 has github security feedback
+
+> also i added a comment
+
+The comment, on pull request #40, which sent a build to a C64 Ultimate over the network (`tools/ultimate.mjs`):
+
+> wait a minute? i didn't know that producing a package/disk/binary for C64 ultimate requires the actual c64u
+> machine? I only wanted to produce/compile/etc a package/disk/binary if we can do that entirely from github actions
+> only.
+
+Offered to close #40 and #26 as not planned, since GitHub Actions already builds every release's `.d64` and `.prg`
+and a C64 Ultimate runs them from a USB stick (option 1):
+
+> yes to option 1 and cleanup any references to this story/capability that we dont need anymore.
+
+> `/run-epic #9 mode:autopilot and finished the epic to completion.`
