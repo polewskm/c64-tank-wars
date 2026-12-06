@@ -32,8 +32,9 @@ is eight characters, `.` for the background and `#` for a pixel, the leftmost fi
   codes `41` to `5A` are set 1's codes `01` to `1A`, the upper-case letters; and the file may draw any other code
   of set 2 again.
 - The tool fails on a header that isn't as above, a character with fewer than eight rows, a row that isn't eight
-  `.` or `#`, a code drawn twice in one set, a set 1 drawing of a generated character, a set 1 code that is
-  neither drawn nor generated, or a missing lower-case letter.
+  `.` or `#`, a code above `7F`, a code drawn twice in one set, a set 1 drawing of a generated character, a set 2
+  drawing of a code from `41` to `5A`, a set 1 code that is neither drawn nor generated, or a missing lower-case
+  letter.
 
 The first three bytes of the ROM, the top rows of `@`, are `$00 $3C $66`, as drawn above: emulators know a
 character ROM by them.
