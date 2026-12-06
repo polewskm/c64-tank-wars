@@ -40,12 +40,15 @@ import {
   romProblems,
 } from './play';
 import { C64_FONT } from './theme';
+import { TouchControls } from './TouchControls';
 
 export type AppProps = {
   config: PageConfig;
   // The browser's localStorage, or null where the browser refuses it.
   storage: Pick<Storage, 'getItem'> | null;
   fetchBytes: (url: string) => Promise<Uint8Array>;
+  // Whether the screen is a touch screen, which gets the on-screen joystick and Fire button.
+  touch?: boolean;
   // The browser's gamepads, as navigator.getGamepads() reads them.
   gamepads?: () => readonly (PadState | null)[];
 };
@@ -55,8 +58,10 @@ const noGamepads = () => [];
 type Running = { id: number; program: Program; message: LoadMessage; src: string };
 
 const Screen = styled('iframe')({
+  gridArea: 'screen',
+  justifySelf: 'center',
   display: 'block',
-  width: '100%',
+  width: 'min(100%, calc((100dvh - 16px) * 320 / 212))',
   aspectRatio: '320 / 212',
   border: 0,
   backgroundColor: '#000',
@@ -73,7 +78,7 @@ function messageOf(error: unknown): string {
 }
 
 // The web version's page: the programs to pick, the emulator, the visitor's ROMs, the controls and the licences.
-export function App({ config, storage, fetchBytes, gamepads = noGamepads }: AppProps) {
+export function App({ config, storage, fetchBytes, touch = false, gamepads = noGamepads }: AppProps) {
   const [openRoms, setOpenRoms] = useState<Roms | null>(null);
   const [commodore, setCommodore] = useState(false);
   const [running, setRunning] = useState<Running | null>(null);
@@ -272,7 +277,30 @@ export function App({ config, storage, fetchBytes, gamepads = noGamepads }: AppP
         <Typography role="status" sx={{ fontFamily: C64_FONT, minHeight: '1.5em' }}>
           {status}
         </Typography>
-        {running && <Screen key={running.id} ref={frame} title="C64 emulator" src={running.src} />}
+        {running && (
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 2,
+              alignItems: 'center',
+              gridTemplateAreas: touch ? '"screen screen" "stick fire"' : '"screen"',
+              gridTemplateColumns: touch ? '1fr 1fr' : 'minmax(0, 1fr)',
+              '@media (orientation: landscape)': touch
+                ? { gridTemplateAreas: '"stick screen fire"', gridTemplateColumns: 'auto minmax(0, 1fr) auto' }
+                : {},
+            }}
+          >
+            <Screen key={running.id} ref={frame} title="C64 emulator" src={running.src} />
+            {touch && (
+              <TouchControls
+                onChange={(stick) => {
+                  touchStick.current = stick;
+                  steer();
+                }}
+              />
+            )}
+          </Box>
+        )}
         {!commodore && (
           <Paper component="section" aria-labelledby="roms-title" sx={{ p: 2 }}>
             <Typography id="roms-title" variant="h2" sx={{ mb: 1 }}>

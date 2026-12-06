@@ -118,6 +118,25 @@ test('ROM files of the wrong size start nothing and say what is wrong', async ()
   expect(button('BASIC version').disabled).toBe(true);
 });
 
+test('on a touch screen, the joystick and Fire button steer port 2 while held', async () => {
+  const post = await playing({ touch: true });
+  const script = (text: string) => [{ cmd: 'script', script: text }, window.location.origin];
+  fireEvent.pointerDown(button('Left'));
+  expect(post.mock.lastCall).toEqual(script('await action("j2left1");'));
+  fireEvent.pointerUp(button('Left'));
+  expect(post.mock.lastCall).toEqual(script('await action("j2left0");'));
+  fireEvent.pointerDown(button('Fire'));
+  expect(post.mock.lastCall).toEqual(script('await action("j2fire1");'));
+  fireEvent.pointerCancel(button('Fire'));
+  expect(post.mock.lastCall).toEqual(script('await action("j2fire0");'));
+});
+
+test('without a touch screen, the page shows no joystick', async () => {
+  await playing();
+  expect(screen.queryByRole('group', { name: 'Joystick' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Fire' })).toBeNull();
+});
+
 test('a gamepad steers port 2 once the emulator plays', async () => {
   let pads: PadState[] = [];
   const post = await playing({ gamepads: () => pads });
