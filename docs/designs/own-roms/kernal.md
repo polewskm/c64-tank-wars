@@ -14,8 +14,8 @@ Numbers with `$` are hexadecimal. "Status" is `$90`.
 underscores; the ported BASIC's are upper case; 64tass is run case-sensitive, so they never meet.
 
 `roms/c64.asm` includes the files below in this order. An anchor is an address programs or an emulator rely on:
-`#anchor $E544` fails the build when the code before it runs past the address, and fills the gap up to it with
-`$FF`.
+`#anchor $e544` fails the build when the code before it runs past the address, and fills the gap up to it with
+`$FF`. Each file places its own anchors, so `roms/c64.asm` holds only the macro and the includes.
 
 | From | To | File | Holds |
 | --- | --- | --- | --- |
@@ -29,15 +29,15 @@ underscores; the ported BASIC's are upper case; 64tass is run case-sensitive, so
 | `$EA81` | `$EA86` | `kernal/irq.asm` | `pla`, `tay`, `pla`, `tax`, `pla`, `rti` |
 | `$EA87` | `$F6BB` | `kernal/keyboard.asm`, `kernal/editor.asm`, `kernal/channel.asm`, `kernal/serial.asm`, `kernal/loadsave.asm` | `jmp scan_keyboard`, then the keyboard, line input, the channels, the serial bus, `LOAD` and `SAVE` |
 | `$F6BC` | `$F6EC` | `kernal/time.asm` | `read_stop_row`, then the clock |
-| `$F6ED` | `$FCE1` | `kernal/time.asm`, `kernal/basic_io.asm`, `kernal/pool.asm` | `jmp stop_default`, then BASIC's I/O statements ([basic.md](basic.md#io-statements)) and whatever a fuller region hands on |
-| `$FCE2` | `$FE42` | `kernal/init.asm` | `jmp reset`, then reset, `RESTOR`, `VECTOR`, `RAMTAS`, `IOINIT`, `CINT` and the small routines |
+| `$F6ED` | `$FCE1` | `kernal/time.asm`, `kernal/basic_io.asm`, `kernal/pool.asm` | `jmp stop_default`, then BASIC's I/O statements ([basic.md](basic.md#io-statements)), the small routines (`setlfs`, `setnam`, `readst`, `setmsg`, `settmo`, `memtop`, `membot`, `iobase`) and whatever a fuller region hands on |
+| `$FCE2` | `$FE42` | `kernal/init.asm` | `jmp reset`, then reset, `RESTOR`, `VECTOR`, `RAMTAS`, `IOINIT`, `set_timer` and `CINT` |
 | `$FE43` | `$FE46` | `kernal/nmi.asm` | `sei`, `jmp ($0318)` |
 | `$FE47` | `$FE65` | `kernal/nmi.asm` | `jmp nmi_default` |
 | `$FE66` | `$FEBB` | `kernal/nmi.asm` | `warm_start` |
 | `$FEBC` | `$FEC1` | `kernal/nmi.asm` | `pla`, `tay`, `pla`, `tax`, `pla`, `rti` |
 | `$FEC2` | `$FF47` | `kernal/nmi.asm` | `nmi_default`'s body |
-| `$FF48` | `$FF5A` | `kernal/irq.asm` | `irq_entry` |
-| `$FF5B` | `$FF7F` | `kernal/init.asm` | `jmp cint` |
+| `$FF48` | `$FF5A` | `kernal/table.asm` | `irq_entry` |
+| `$FF5B` | `$FF7F` | `kernal/table.asm` | `jmp cint` |
 | `$FF80` | `$FF80` | `kernal/table.asm` | The version byte, `$03` |
 | `$FF81` | `$FFF5` | `kernal/table.asm` | [The jump table](#the-jump-table) |
 | `$FFF6` | `$FFF9` | `kernal/table.asm` | `$FF` four times |
