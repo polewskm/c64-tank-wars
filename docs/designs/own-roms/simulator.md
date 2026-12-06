@@ -154,7 +154,8 @@ image or absent.
   with trailing spaces removed and the lines joined by `\n`.
 - `waitForText(text, limit)` runs until `screenText()` holds `text`.
 - `type(text)` puts PETSCII bytes into the keyboard buffer (`$0277`, count at `$C6`), at most 10 at a time, running
-  until the buffer is empty before the next ones: `\r` is 13 and letters are sent in upper case.
+  until the buffer is empty before the next ones: `\r` is 13, the letters `a` to `z` are sent in upper case, and
+  every other character is sent as its code, 0 to 255, so `'\x93'` clears the screen and `'\xff'` is BASIC's π.
 - `press(keyNumber, cycles)` adds a key to `keys`, runs, and removes it: the keyboard matrix's own path.
 - `joystick(port, { up, down, left, right, fire })` sets what joystick 1 or 2 pulls.
 - `load(prg)` copies a `.prg` to its load address and, when that is `$0801`, sets `$2D/$2E`, `$2F/$30` and

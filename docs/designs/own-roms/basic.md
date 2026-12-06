@@ -196,3 +196,10 @@ READY.
 The port keeps Microsoft's code where Commodore kept it, so its arithmetic, its string handling, its speed and
 its long-known faults are BASIC V2's. [The design](../own-roms.md#rollout-and-phases) lists, by phase, what is
 checked against the published behaviour of a C64 and what is still to be matched.
+
+A number prints as Microsoft's `FOUT` makes it: nine digits, found by multiplying by 10 with `MUL10` until the
+value is 99,999,999.9 or more, adding one half and taking the whole part. `MUL10` rounds its result to 32 bits each
+time, so the ninth digit can be one away from the nearest. `ATN(1)*4` is π rounded to 32 bits, the bytes
+`$82 $49 $0F $DA $A2`, and `PRINT ATN(1)*4` shows ` 3.14159266`: seven of its eight roundings go up. The constant π
+(`$FF`) is one unit lower, `$82 $49 $0F $DA $A1`, and shows ` 3.14159265`. These are kept as Microsoft's code has
+them.
