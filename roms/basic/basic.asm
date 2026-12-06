@@ -1114,51 +1114,98 @@ GOTK = Q
         .byte 0 ;MARKS END OF RESERVED WORD LIST
 
 
-Q := 0-2
-ERRTAB  #DCE "NF"
-ERRNF = Q ;NEXT WITHOUT FOR.
-        #DCE "SN"
-ERRSN = Q ;SYNTAX
-        #DCE "RG"
-ERRRG = Q ;RETURN WITHOUT GOSUB.
-        #DCE "OD"
-ERROD = Q ;OUT OF DATA.
-        #DCE "FC"
-ERRFC = Q ;ILLEGAL QUANTITY.
-        #DCE "OV"
-ERROV = Q ;OVERFLOW.
-        #DCE "OM"
-ERROM = Q ;OUT OF MEMORY.
-        #DCE "US"
-ERRUS = Q ;UNDEFINED STATEMENT.
-        #DCE "BS"
-ERRBS = Q ;BAD SUBSCRIPT.
-        #DCE "DD"
-ERRDD = Q ;REDIMENSIONED ARRAY.
-        #DCE "/0"
-ERRDV0 = Q ;DIVISION BY ZERO.
-        #DCE "ID"
-ERRID = Q ;ILLEGAL DIRECT.
-        #DCE "TM"
-ERRTM = Q ;TYPE MISMATCH.
-        #DCE "LS"
-ERRLS = Q ;STRING TOO LONG.
+; C64: the error numbers are BASIC V2's, 1 to 30, and ERROR takes one in X. The messages are whole words, each
+; ending with its last character plus $80, and ERRTAB holds their 30 addresses.
+ERRNF   = 10
+ERRSN   = 11
+ERRRG   = 12
+ERROD   = 13
+ERRFC   = 14
+ERROV   = 15
+ERROM   = 16
+ERRUS   = 17
+ERRBS   = 18
+ERRDD   = 19
+ERRDV0  = 20
+ERRID   = 21
+ERRTM   = 22
+ERRLS   = 23
+ERRBD   = 24
+ERRST   = 25
+ERRCN   = 26
+ERRUF   = 27
 
-        #DCE "FD" ;FILE DATA.
-ERRBD = Q
-        #DCE "ST"
-ERRST = Q ;STRING FORMULA TOO COMPLEX.
-        #DCE "CN"
-ERRCN = Q ;CAN'T CONTINUE.
-        #DCE "UF"
-ERRUF = Q ;UNDEFINED FUNCTION.
+ERM01   .text "TOO MANY FILE"
+        .byte "S"+$80
+ERM02   .text "FILE OPE"
+        .byte "N"+$80
+ERM03   .text "FILE NOT OPE"
+        .byte "N"+$80
+ERM04   .text "FILE NOT FOUN"
+        .byte "D"+$80
+ERM05   .text "DEVICE NOT PRESEN"
+        .byte "T"+$80
+ERM06   .text "NOT INPUT FIL"
+        .byte "E"+$80
+ERM07   .text "NOT OUTPUT FIL"
+        .byte "E"+$80
+ERM08   .text "MISSING FILE NAM"
+        .byte "E"+$80
+ERM09   .text "ILLEGAL DEVICE NUMBE"
+        .byte "R"+$80
+ERM10   .text "NEXT WITHOUT FO"
+        .byte "R"+$80
+ERM11   .text "SYNTA"
+        .byte "X"+$80
+ERM12   .text "RETURN WITHOUT GOSU"
+        .byte "B"+$80
+ERM13   .text "OUT OF DAT"
+        .byte "A"+$80
+ERM14   .text "ILLEGAL QUANTIT"
+        .byte "Y"+$80
+ERM15   .text "OVERFLO"
+        .byte "W"+$80
+ERM16   .text "OUT OF MEMOR"
+        .byte "Y"+$80
+ERM17   .text "UNDEF'D STATEMEN"
+        .byte "T"+$80
+ERM18   .text "BAD SUBSCRIP"
+        .byte "T"+$80
+ERM19   .text "REDIM'D ARRA"
+        .byte "Y"+$80
+ERM20   .text "DIVISION BY ZER"
+        .byte "O"+$80
+ERM21   .text "ILLEGAL DIREC"
+        .byte "T"+$80
+ERM22   .text "TYPE MISMATC"
+        .byte "H"+$80
+ERM23   .text "STRING TOO LON"
+        .byte "G"+$80
+ERM24   .text "FILE DAT"
+        .byte "A"+$80
+ERM25   .text "FORMULA TOO COMPLE"
+        .byte "X"+$80
+ERM26   .text "CAN'T CONTINU"
+        .byte "E"+$80
+ERM27   .text "UNDEF'D FUNCTIO"
+        .byte "N"+$80
+ERM28   .text "VERIF"
+        .byte "Y"+$80
+ERM29   .text "LOA"
+        .byte "D"+$80
+ERM30   .text "BREA"
+        .byte "K"+$80
+ERRTAB  .word ERM01, ERM02, ERM03, ERM04, ERM05, ERM06, ERM07, ERM08, ERM09, ERM10, ERM11, ERM12
+        .word ERM13, ERM14, ERM15, ERM16, ERM17, ERM18, ERM19, ERM20, ERM21, ERM22, ERM23, ERM24
+        .word ERM25, ERM26, ERM27, ERM28, ERM29, ERM30
 
 
 
 ;
 ; NEEDED FOR MESSAGES IN ALL VERSIONS.
 ;
-ERR     #DT " ERROR"
+; C64: two spaces before ERROR.
+ERR     #DT "  ERROR"
         .byte 0
 INTXT   #DT " IN "
         .byte 0
@@ -1328,22 +1375,34 @@ OMERR   #LDXI ERROM
 ; C64: vector $0300 takes ERROR; IERROR is the routine it holds at first.
 ERROR   jmp ($0300)
 IERROR
-
-; C64: no suppress-output flag to clear here.
-
-        lda CHANNL ;CLOSE NON-TERMINAL CHANNEL.
-        beq ERRCRD
-        jsr CQCCHN ;CLOSE IT.
+; C64: X is an error number; with bit 7 set there is no message. CLRCHN restores the default channels, X is kept, and
+; the message comes from the table, whose first address is at ERRTAB, for X = 1.
+        txa
+        bmi READY
+        txa
+        pha
+        jsr $ffcc
+        pla
+        tax
         #LDAI 0
         sta CHANNL
-ERRCRD  jsr CRDO ;OUTPUT CRLF.
+        jsr CRDO ;OUTPUT CRLF.
         jsr OUTQST ;PRINT A QUESTION MARK
-
-        lda ERRTAB,x ;GET FIRST CHR OF ERR MSG.
+        txa
+        asl a
+        tax
+        lda ERRTAB-2,x
+        sta INDEX1
+        lda ERRTAB-1,x
+        sta INDEX1+1
+        #LDYI 0
+ERRMSG  lda (INDEX1),y
+        pha
+        and #$7f
         jsr OUTDO ;OUTPUT IT.
-        lda ERRTAB+1,x ;GET SECOND CHR.
-        jsr OUTDO ;OUTPUT IT.
-		;NO. GO GET NEXT AND OUTPUT IT.
+        iny
+        pla
+        bpl ERRMSG
 TYPERR  jsr STKINI ;RESET THE STACK AND FLAGS.
         #LDWDI ERR ;GET PNTR TO " ERROR".
 ERRFIN  jsr STROUT ;OUTPUT IT.
@@ -2694,7 +2753,8 @@ STXFOR  #STWD FORPNT ;INTO "FORPNT".
         jsr FNDFOR ;FIND THE MATCHING ENTRY IF ANY.
         beq HAVFOR
         #LDXI ERRNF ;"NEXT WITHOUT FOR".
-ERRGO5  beq ERRGO4
+; C64: ERRNF is not 0, so the load of X no longer leaves the zero flag set: jump, not branch.
+ERRGO5  jmp ERRGO4
 HAVFOR  txs ;SETUP STACK. CHOP FIRST.
         txa
         clc
