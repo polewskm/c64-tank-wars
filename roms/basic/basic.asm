@@ -55,18 +55,19 @@ GETCMD := 1
 LINLEN := 40
 ; C64: the input buffer holds 89 characters.
 BUFLEN := 89
-CQOPEN = 65472
-CQCLOS = 65475
-CQOIN = 65478 ;OPEN CHANNEL FOR INPUT
-CQOOUT = 65481 ;FILL FOR COMMO.
+; C64: the basic_ labels below are routines of roms/kernal/basic_io.asm; the two numbers are the KERNAL's own.
+CQOPEN = basic_open
+CQCLOS = basic_close
+CQOIN = basic_chkin ;OPEN CHANNEL FOR INPUT
+CQOOUT = basic_chkout ;FILL FOR COMMO.
 CQCCHN = 65484
-CQINCH = 65487 ;INCHR'S CALL TO GET A CHARACTER
-OUTCH = 65490
-CQLOAD = 65493
-CQSAVE = 65496
-CQVERF = 65499
-CQSYS = 65502
-CZGETL = 65508 ;CALL POINT FOR "GET"
+CQINCH = basic_chrin ;INCHR'S CALL TO GET A CHARACTER
+OUTCH = basic_chrout
+CQLOAD = basic_load
+CQSAVE = basic_save
+CQVERF = basic_verify
+CQSYS = basic_sys
+CZGETL = basic_getin ;CALL POINT FOR "GET"
 CQCALL = 65511 ;CLOSE ALL CHANNELS
 ; C64: the jiffy clock sits in page zero at $A0.
 CQTIMR = $a0
@@ -1410,6 +1411,9 @@ ERRFIN  jsr STROUT ;OUTPUT IT.
         beq READY ;YES, DON'T TYPE LINE NUMBER.
         jsr INPRT
 READY
+; C64: a typed command prints the KERNAL's messages, so READY sets bit 7 of its flag at $9D.
+        lda #$80
+        sta $9d
 
 ; C64: no suppress-output flag to clear here.
         #LDWDI REDDY ;SAY "OK".
