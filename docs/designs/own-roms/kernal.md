@@ -170,16 +170,19 @@ Eight columns on CIA 1 port A, eight rows on port B. A key's number is `column *
 
 `scan_keyboard`, behind `$EA87` and `SCNKEY` `$FF9F`, runs 60 times a second from the interrupt:
 
-1. Write 0 to `$DC00`. If `$DC01` reads `$FF`, no key is down: `$CB` = 64, `$028D` = 0, go to step 7.
+1. Write 0 to `$DC00`. If `$DC01` reads `$FF`, no key is down: `$CB` = 64, `$028D` = 0, `$028E` = 0, go to
+   step 7.
 2. For each column, write its bit as 0 and the others as 1 to `$DC00` and read `$DC01` until two reads agree. For
    each row bit that is 0: keys 15 and 52 set bit 0 of the new `$028D`, key 61 bit 1, key 58 bit 2; any other key
    becomes `$CB`, the last one found winning.
 3. When `$028D` is 3 and `$028E` was not, and bit 7 of `$0291` is clear, flip bit 1 of `$D018`. Set `$028E`.
 4. Pick the table: [control](#key-tables) when bit 2 is set, else C= when bit 1 is, else shifted when bit 0 is,
    else plain. The character is the table's byte for `$CB`; `$FF` means none.
-5. A key that is the same as `$C5` repeats only if `$028A` lets it: count `$028C` down to 0 first, then `$028B`,
-   and put the character in the buffer each time `$028B` reaches 0, setting it back to 4. A key that differs from
-   `$C5` goes into the buffer at once and sets `$028C` to 16.
+5. A key that is the same as `$C5` repeats only if `$028A` lets it: count `$028C` down while it isn't 0; on the
+   scan it reaches 0, and on every scan after, count `$028B` down, and put the character in the buffer each time
+   `$028B` reaches 0, setting it back to 4. With the start values a held key repeats first on the 19th scan after
+   it went down, then on every 4th. A key that differs from `$C5` goes into the buffer at once and sets `$028C`
+   to 16. A key whose character is `$FF` skips this step and the next.
 6. Into the buffer: when `$C6` is less than `$0289`, store the character at `$0277 + $C6` and add 1 to `$C6`.
 7. `$C5` = `$CB`, and `$DC00` = `$7F`: the STOP key's column stays selected, which `read_stop_row` and the
    joysticks rely on.
