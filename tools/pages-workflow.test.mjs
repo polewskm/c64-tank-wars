@@ -4,7 +4,7 @@
 // Checks .github/workflows/pages.yml, read as text: what it follows, what each job may do, and how it pins actions.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
@@ -85,4 +85,18 @@ test('it deploys artifacts/site and names no address or CNAME', () => {
   assert.doesNotMatch(text, /:\/\//);
   assert.doesNotMatch(text, /\t/);
   assert.doesNotMatch(code, /\bCNAME\b/);
+});
+
+test('no workflow writes a colon right after a PowerShell environment variable', () => {
+  const folder = join(import.meta.dirname, '..', '.github', 'workflows');
+  const names = readdirSync(folder).filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'));
+  assert.ok(names.length > 0, 'no workflow files found');
+  for (const name of names) {
+    const workflow = readFileSync(join(folder, name), 'utf8');
+    assert.doesNotMatch(
+      workflow,
+      /\$env:\w+:/,
+      `${name} writes $env:NAME: , which PowerShell reads as one variable name: write \${env:NAME}:`,
+    );
+  }
 });
