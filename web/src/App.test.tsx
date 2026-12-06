@@ -92,7 +92,7 @@ async function playing(props: Partial<AppProps> = {}) {
   return post;
 }
 
-test('the page starts the assembly version on Open ROMs and asks for the ROMs the others need', async () => {
+test('the page starts the assembly version on the default profile, Free: MEGA65 Open ROMs', async () => {
   const { urls, fetchBytes } = fakeFetch();
   render(<App config={config} storage={null} fetchBytes={fetchBytes} />);
   const frame = await emulatorFrame();
