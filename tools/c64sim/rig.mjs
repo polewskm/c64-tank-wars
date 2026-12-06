@@ -79,3 +79,16 @@ export function direct(c64, text, limit = 20000000) {
   c64.runUntil(() => ram[0xd6] > 1 && ram[0xd3] === 0 && rows()[ram[0xd6] - 1] === 'READY.', limit);
   return rows().slice(1, ram[0xd6] - 1).filter((row) => row !== '');
 }
+
+// Types NEW and each line of a program, clears the screen and types RUN, and runs until READY. shows with the cursor
+// at the start of the row below it. Returns the rows the program printed: those between RUN and READY., the empty
+// ones left out.
+export function program(c64, lines, limit = 50000000) {
+  const { ram } = c64.c64;
+  const rows = () => c64.screenText().split('\n');
+  c64.type('NEW\r');
+  for (const line of lines) c64.type(`${line}\r`);
+  c64.type('\x93RUN\r');
+  c64.runUntil(() => ram[0xd6] > 1 && ram[0xd3] === 0 && rows()[ram[0xd6] - 1] === 'READY.', limit);
+  return rows().slice(1, ram[0xd6] - 1).filter((row) => row !== '');
+}
