@@ -2,22 +2,16 @@
 // SPDX-License-Identifier: MIT
 
 // The web version's logic. The page starts vc64web, vendored in vc64web/, in an <iframe> and hands it the ROMs and the
-// program through its postMessage interface (ADR-1007, ADR-1011). Open ROMs start the assembly version; the BASIC
-// version and the disk need the visitor's own Commodore ROMs (ADR-1008).
+// program through its postMessage interface (ADR-1007, ADR-1011). The ROMs come from the visitor's ROM profile
+// (ADR-1015, roms.ts).
 
 export type RomKey = 'kernal_rom' | 'basic_rom' | 'charset_rom' | 'floppy_rom';
 export type Roms = Partial<Record<RomKey, Uint8Array>>;
 
-export type Program = { path: string; file: string; label: string; roms: 'any' | 'commodore' };
+export type Program = { path: string; file: string; label: string };
 export type PageConfig = { version: string; shared: string; programs: Program[] };
 
 export const EMULATOR_CONFIG = { navbar: false, dialog_on_missing_roms: false };
-
-export const OPEN_ROMS: Record<'kernal_rom' | 'basic_rom' | 'charset_rom', string> = {
-  kernal_rom: 'kernal_generic.rom',
-  basic_rom: 'basic_generic.rom',
-  charset_rom: 'chargen_openroms.rom',
-};
 
 // vc64web keeps each ROM it is given in localStorage, base64-encoded, under these names.
 export const STORED_ROMS: Record<RomKey, string> = {
@@ -36,9 +30,9 @@ export const ROM_FILES: readonly { key: RomKey; label: string; field: string; si
 
 // The programs a version folder can have, in the order the page offers them.
 export const PROGRAMS: readonly Omit<Program, 'path'>[] = [
-  { file: 'tankwars.prg', label: 'Assembly version', roms: 'any' },
-  { file: 'tankwars-basic.prg', label: 'BASIC version', roms: 'commodore' },
-  { file: 'tankwars.d64', label: 'Disk', roms: 'commodore' },
+  { file: 'tankwars.prg', label: 'Assembly version' },
+  { file: 'tankwars-basic.prg', label: 'BASIC version' },
+  { file: 'tankwars.d64', label: 'Disk' },
 ];
 
 export const DISK_START =
@@ -73,28 +67,6 @@ export function toBase64(bytes: Uint8Array): string {
     binary += String.fromCharCode(byte);
   }
   return btoa(binary);
-}
-
-export function hasCommodoreRoms(storage: Pick<Storage, 'getItem'>, openBasicRom: Uint8Array): boolean {
-  for (const name of Object.values(STORED_ROMS)) {
-    if (storage.getItem(name) === null) {
-      return false;
-    }
-  }
-  return storage.getItem(STORED_ROMS.basic_rom) !== toBase64(openBasicRom);
-}
-
-export function romProblems(roms: Roms): string[] {
-  const problems: string[] = [];
-  for (const { key, label, size } of ROM_FILES) {
-    const rom = roms[key];
-    if (!rom) {
-      problems.push(`Pick your ${label} ROM.`);
-    } else if (rom.length !== size) {
-      problems.push(`Your ${label} ROM has ${rom.length} bytes, not ${size}.`);
-    }
-  }
-  return problems;
 }
 
 export type LoadMessage = Roms & { cmd: 'load'; file: Uint8Array; file_name: string };
