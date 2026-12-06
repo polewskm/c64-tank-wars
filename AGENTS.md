@@ -47,7 +47,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 
 ## Conventions
 
-- **Two versions, one game.** Each iteration's `basic/tankwars.bas` (stock BASIC V2, no machine code) and`
+- **Two versions, one game.** Each iteration's `basic/tankwars.bas` (stock BASIC V2, no machine code) and
   `asm/tankwars.asm` (64tass) gain the same features in the same iteration ([ADR-1000](docs/decisions/1000-the-game-is-written-in-basic-v2-and-6502-assembly-side-by-side.md)).
   [docs/designs/game-design.md](docs/designs/game-design.md) is the design both follow: memory maps, physics constants,
   controls. Change it in the same pull request as a change to any of them.
