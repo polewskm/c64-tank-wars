@@ -3,9 +3,13 @@
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { SOURCES } from './vendor.mjs';
-import { CLOSE_COMMENT, WATCHED, issueBody, main, movedUpstreams, newestCommit, pinnedCommits, readyOn, syncIssue } from './vendor-updates.mjs';
+import {
+  CLOSE_COMMENT, WATCHED, compareVersions, issueBody, main, movedUpstreams, newestCommit, pinnedCommits, pinnedRelease,
+  publishedReleases, readyOn, releaseUpdate, syncIssue,
+} from './vendor-updates.mjs';
 
 // A fake gh: answers each call from answers, keyed by its first two arguments, such as 'issue list' (a string, or a
 // function of the args), records every call's args, and reads the file each --body-file names into bodies.
@@ -73,6 +77,85 @@ test('newestCommit refuses an answer without a commit SHA and date', () => {
 
 test('readyOn is the day three days after the commit, in UTC', () => {
   assert.equal(readyOn('2026-12-01T23:30:00Z'), '2026-12-04');
+});
+
+test('pinnedRelease reads the version vendor/brand/brand.lock.json pins', () => {
+  const lockText = readFileSync(join(import.meta.dirname, '..', 'vendor', 'brand', 'brand.lock.json'), 'utf8');
+  assert.deepEqual(pinnedRelease(lockText), {
+    folder: 'vendor/brand',
+    repository: 'NCodeGroup/brand',
+    version: JSON.parse(lockText).version,
+  });
+});
+
+test('pinnedRelease refuses a lock without a version such as 1.2.3', () => {
+  assert.throws(() => pinnedRelease('{}'), /pins no version such as 1\.2\.3/);
+  assert.throws(() => pinnedRelease('{"version":"v1"}'), /pins no version such as 1\.2\.3/);
+});
+
+test('compareVersions orders versions by number', () => {
+  assert.ok(compareVersions('0.15.0', '0.14.0') > 0);
+  assert.ok(compareVersions('0.9.0', '0.10.0') < 0);
+  assert.equal(compareVersions('1.2.3', '1.2.3'), 0);
+});
+
+test('publishedReleases asks gh for the releases and keeps only published v1.2.3 ones', () => {
+  const { gh, calls } = fakeGh({
+    'api repos/o/a/releases?per_page=100': JSON.stringify([
+      { tag: 'v0.16.0', date: '2026-12-04T10:00:00Z', draft: true, prerelease: false },
+      { tag: 'v0.15.0', date: '2026-12-01T10:00:00Z', draft: false, prerelease: false },
+      { tag: 'v0.15.0-rc1', date: '2026-11-20T10:00:00Z', draft: false, prerelease: true },
+      { tag: 'nightly', date: '2026-11-19T10:00:00Z', draft: false, prerelease: false },
+      { tag: '1.0.0', date: '2026-11-18T10:00:00Z', draft: false, prerelease: false },
+      { tag: 'v0.14.0', date: '2026-11-01T00:00:00Z', draft: false, prerelease: false },
+    ]),
+  });
+  assert.deepEqual(publishedReleases('o/a', gh), [
+    { version: '0.15.0', date: '2026-12-01T10:00:00Z' },
+    { version: '0.14.0', date: '2026-11-01T00:00:00Z' },
+  ]);
+  assert.deepEqual(calls, [[
+    'api',
+    'repos/o/a/releases?per_page=100',
+    '--jq',
+    '[.[] | {tag: .tag_name, date: .published_at, draft: .draft, prerelease: .prerelease}]',
+  ]]);
+});
+
+test('publishedReleases refuses an answer that is not a list or a release without a date', () => {
+  const notList = fakeGh({ 'api repos/o/a/releases?per_page=100': '{}' });
+  assert.throws(() => publishedReleases('o/a', notList.gh), /releases is not a list/);
+  const noDate = fakeGh({
+    'api repos/o/a/releases?per_page=100': '[{"tag":"v1.0.0","date":null,"draft":false,"prerelease":false}]',
+  });
+  assert.throws(() => publishedReleases('o/a', noDate.gh), /release v1\.0\.0 has no publication date/);
+});
+
+test('releaseUpdate takes the newest release at least three days old that is newer than the pin', () => {
+  const pin = { folder: 'vendor/brand', repository: 'NCodeGroup/brand', version: '0.14.0' };
+  const releases = [
+    { version: '0.16.0', date: '2026-12-04T10:00:00Z' },
+    { version: '0.15.0', date: '2026-12-01T10:00:00Z' },
+    { version: '0.13.1', date: '2026-11-01T00:00:00Z' },
+  ];
+  assert.deepEqual(releaseUpdate(pin, releases, new Date('2026-12-05T00:00:00Z')), {
+    folder: 'vendor/brand',
+    repository: 'NCodeGroup/brand',
+    pinned: '0.14.0',
+    newest: '0.15.0',
+    date: '2026-12-01T10:00:00Z',
+  });
+  assert.equal(releaseUpdate(pin, releases, new Date('2026-12-07T10:00:00Z')).newest, '0.16.0');
+});
+
+test('releaseUpdate is null when no such release is newer than the pin', () => {
+  const pin = { folder: 'vendor/brand', repository: 'NCodeGroup/brand', version: '0.14.0' };
+  assert.equal(releaseUpdate(pin, [], new Date('2026-12-05T00:00:00Z')), null);
+  assert.equal(releaseUpdate(pin, [
+    { version: '0.14.0', date: '2026-11-01T00:00:00Z' },
+    { version: '0.13.0', date: '2026-10-01T00:00:00Z' },
+    { version: '0.15.0', date: '2026-12-04T10:00:00Z' },
+  ], new Date('2026-12-05T00:00:00Z')), null);
 });
 
 test('issueBody lists each moved upstream with its compare link and the day it can be taken', () => {

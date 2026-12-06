@@ -65,6 +65,59 @@ export function readyOn(date) {
   return new Date(Date.parse(date) + COOLDOWN_DAYS * 86_400_000).toISOString().slice(0, 10);
 }
 
+// The folder, repository and lock file of the vendored NCode Brand files.
+export const BRAND_FOLDER = 'vendor/brand';
+export const BRAND_REPOSITORY = 'NCodeGroup/brand';
+export const BRAND_LOCK = 'vendor/brand/brand.lock.json';
+
+// The folder, repository and version, such as 1.2.3, that the text of the brand lock file pins.
+export function pinnedRelease(lockText) {
+  const { version } = JSON.parse(lockText);
+  if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) {
+    throw new Error(`${BRAND_LOCK} pins no version such as 1.2.3`);
+  }
+  return { folder: BRAND_FOLDER, repository: BRAND_REPOSITORY, version };
+}
+
+// A negative number, zero or a positive number as the version a, such as 1.2.3, is older than, the same as or newer
+// than the version b.
+export function compareVersions(a, b) {
+  const x = a.split('.').map(Number);
+  const y = b.split('.').map(Number);
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+}
+
+// The published releases of a repository, read through gh, newest first as GitHub lists them: the version without its
+// v and the publication date. Drafts, prereleases and tags not shaped v1.2.3 are left out.
+export function publishedReleases(repository, gh) {
+  const answer = JSON.parse(gh(['api', `repos/${repository}/releases?per_page=100`, '--jq',
+    '[.[] | {tag: .tag_name, date: .published_at, draft: .draft, prerelease: .prerelease}]']));
+  if (!Array.isArray(answer)) {
+    throw new Error(`GitHub's answer for ${repository}'s releases is not a list`);
+  }
+  return answer
+    .filter(({ tag, draft, prerelease }) => draft === false && prerelease === false && /^v\d+\.\d+\.\d+$/.test(tag))
+    .map(({ tag, date }) => {
+      if (typeof date !== 'string' || Number.isNaN(Date.parse(date))) {
+        throw new Error(`GitHub's answer for ${repository}'s release ${tag} has no publication date`);
+      }
+      return { version: tag.slice(1), date };
+    });
+}
+
+// The pin's folder and repository with its pinned version and the highest release that is newer than it and was
+// published at least COOLDOWN_DAYS days before now, or null when there is none.
+export function releaseUpdate(pin, releases, now) {
+  const ready = releases.filter(({ version, date }) =>
+    Date.parse(date) <= now.getTime() - COOLDOWN_DAYS * 86_400_000 && compareVersions(version, pin.version) > 0);
+  if (ready.length === 0) {
+    return null;
+  }
+  const { version, date } = ready.reduce((best, release) =>
+    (compareVersions(release.version, best.version) > 0 ? release : best));
+  return { folder: pin.folder, repository: pin.repository, pinned: pin.version, newest: version, date };
+}
+
 // The title and label of the one issue that reports moved upstreams.
 export const ISSUE_TITLE = 'Update the vendored emulator and ROMs';
 export const ISSUE_LABEL = 'vendor-update';
