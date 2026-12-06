@@ -1,0 +1,62 @@
+// Copyright © Marcin Polewski
+// SPDX-License-Identifier: MIT
+
+// The helpers every ROM test uses: labels from the built ROMs' label file, a machine with the Tank Wars ROMs, and a
+// machine that has finished the KERNAL's start-up.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { readLabels } from '../roms-build.mjs';
+import { Machine } from './machine.mjs';
+
+const ROMS = new URL('../../artifacts/roms/', import.meta.url);
+const BUILD_HINT = 'run node tools/roms-build.mjs first';
+
+let labels = null;
+
+// The number a label of artifacts/roms/c64.lbl has; throws when there is none.
+export function label(name) {
+  if (!labels) {
+    try {
+      labels = readLabels(readFileSync(new URL('c64.lbl', ROMS), 'utf8'));
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      throw new Error(`artifacts/roms/c64.lbl is missing: ${BUILD_HINT}`);
+    }
+  }
+  if (!labels.has(name)) throw new Error(`no label ${name} in artifacts/roms/c64.lbl`);
+  return labels.get(name);
+}
+
+function rom(file) {
+  try {
+    return new Uint8Array(readFileSync(new URL(file, ROMS)));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    throw new Error(`artifacts/roms/${file} is missing: ${BUILD_HINT}`);
+  }
+}
+
+// A machine with the built ROMs; the character set is zeros until chargen.rom exists, and the drive's ROM and a disk
+// go in only when `drive` is true.
+export function machine({ ntsc = false, drive = false, disk } = {}) {
+  const options = {
+    kernal: rom('kernal.rom'),
+    basic: rom('basic.rom'),
+    chargen: existsSync(new URL('chargen.rom', ROMS)) ? rom('chargen.rom') : new Uint8Array(4096),
+    ntsc,
+  };
+  if (drive) {
+    options.drive = rom('dos1541.rom');
+    options.disk = disk;
+  }
+  return new Machine(options);
+}
+
+// A machine after reset, stopped where BASIC's cold start begins.
+export function kernalReady(options) {
+  const c64 = machine(options);
+  c64.reset();
+  const start = label('basic_cold');
+  c64.runUntil((m) => m.c64.cpu.pc === start, 3000000);
+  return c64;
+}
