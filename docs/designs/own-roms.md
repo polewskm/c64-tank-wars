@@ -97,6 +97,10 @@ The set is named Tank Wars ROMs. BASIC's banner reads `**** TANK WARS BASIC V2 *
 three programs. `tools/site-build.mjs` copies the four ROMs from `artifacts/roms/` to the site's `tank-wars-roms/`
 with the project's licence and `roms/NOTICE.md`. Free: MEGA65 Open ROMs and Your own ROMs stay.
 
+The page starts the disk by typing `LOAD"*",8`, waiting until BASIC's end-of-program pointer at `$2D/$2E` moves,
+and typing `RUN`. It reads the emulated machine's memory, so the start doesn't depend on how a drive's ROM times
+the bus: vc64web's own wait counts two busy periods on the bus, which a drive ROM written here needn't show.
+
 ### Provenance
 
 What may be used, and how:

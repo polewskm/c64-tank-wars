@@ -55,8 +55,8 @@ input reads 1. With `l`, `h` and `c` the low three bits of the port's value:
 
 ### I/O
 
-- `$D000`-`$D3FF`, the VIC-II: 64 registers, mirrored. A write stores the byte; a read returns it, except: `$D011`
-  bit 7 and `$D012` give the raster line; `$D019` reads `$71` with bit 0 clear unless a raster interrupt is latched;
+- `$D000`-`$D3FF`, the VIC-II: 64 registers, mirrored. A write stores the byte; a read returns it, except:
+  registers 47 to 63 read `$FF`; `$D011` bit 7 and `$D012` give the raster line; `$D019` reads `$71` with bit 0 clear unless a raster interrupt is latched;
   `$D01E` and `$D01F` read 0. The raster line advances every 63 cycles and wraps at 312 (PAL), or every 65 cycles
   at 263 (`ntsc`). When `$D01A` bit 0 is set and the line equals the compare value (`$D012`, bit 8 from `$D011`
   bit 7, as last written), bit 0 of `$D019` latches and the IRQ line is held until 1 is written to that bit.
@@ -140,6 +140,10 @@ pulls a line.
 `new Machine({ kernal, basic, chargen, drive, disk, ntsc })`: `drive` is a 1541 ROM image or absent, `disk` a `.d64`
 image or absent.
 
+- `c64` is the computer and `drive` the drive, or `null`. The tests read and set `c64.cpu`, `c64.ram` (the 64 KB
+  under everything), `c64.read(address)` and `c64.write(address, value)` (memory as the CPU sees it), `c64.vic`
+  (the 64 registers as last written), `c64.sid`, `c64.keys`, `c64.rasterLine`, and `drive.cpu`, `drive.ram`,
+  `drive.halfTrack`, `drive.motor` and `drive.led`.
 - The C64 and the drive count the same cycles: `run(cycles)` steps the C64 one instruction at a time and then steps
   the drive until it has caught up. Bus lines are read as they stand at each step.
 - `reset()` resets both CPUs. `runUntil(test, limit)` runs until `test(machine)` is true, checked after each C64
@@ -155,8 +159,11 @@ image or absent.
 - `joystick(port, { up, down, left, right, fire })` sets what joystick 1 or 2 pulls.
 - `load(prg)` copies a `.prg` to its load address and, when that is `$0801`, sets `$2D/$2E`, `$2F/$30` and
   `$31/$32` to the address after it, as an emulator's "flash" does before it types `RUN`.
-- `call(address, { a, x, y, carry })` pushes a return address that lands on a `BRK` in unused RAM, sets `pc` and
-  the registers, runs until that `BRK` is reached, and returns `{ a, x, y, carry, zero, cycles }`.
+- `call(address, { a, x, y, carry }, limit = 2000000)` pushes a return address that lands on a `BRK` in unused
+  RAM (`$033C`), sets `pc` and the registers, runs until that `BRK` is reached, and returns
+  `{ a, x, y, carry, zero, cycles }`. It throws when `limit` cycles pass first.
+- `idle(cycles)` runs the C64 in a loop of its own with interrupts on: it stores a `jmp` to itself at `$0334`,
+  sets `pc` there, clears `i` and runs. Tests use it to let the interrupt work between calls.
 - `loadRoms(names)` reads ROM images for tests: `loadRoms('tank-wars')` from `artifacts/roms/` (`kernal.rom`,
   `basic.rom`, `chargen.rom`, `dos1541.rom`) and `loadRoms('open-roms')` from `vendor/open-roms/`. A missing file
   throws an error that says to run `./build/build.ps1` first.
