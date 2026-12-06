@@ -3,8 +3,10 @@
 
 // The files the web version takes from other projects, kept under vendor/ byte for byte as their pinned commits
 // have them (ADR-1007, ADR-1008): vc64web's published page and its licence in vendor/vc64web, and the Open ROMs and
-// their licences in vendor/open-roms. Each folder's vendored.json lists the pinned commits and the git blob hash of
-// every file, so a check needs no network.
+// their licences in vendor/open-roms. The photos in vendor/imagery come from web addresses, each pinned by its
+// SHA-256 in DOWNLOADS. vendor/brand is NCode Brand's, which its own vendor/brand/vendoring/vendor-brand.mjs checks.
+// Each folder's vendored.json lists the pinned commits and the git blob hash of every file, so a check needs no
+// network.
 //
 // Usage:
 //   node tools/vendor.mjs fetch    downloads the pinned files, checks each against its commit's blob hash, writes
@@ -51,11 +53,40 @@ export const SOURCES = [
   },
 ];
 
+// Files taken from a web address, each pinned by its SHA-256 (ADR-1012): the public-domain photos in vendor/imagery,
+// whose README.md names each one's source page, author and licence.
+export const DOWNLOADS = [
+  {
+    folder: 'vendor/imagery',
+    name: 'commodore-64.jpg',
+    url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Commodore-64-Computer-FL.jpg/' +
+      '960px-Commodore-64-Computer-FL.jpg',
+    sha256: '38daa96cdbc2493d199c9f466f2788cd248d63ffe0db66793e49337d36008f1b',
+  },
+  {
+    folder: 'vendor/imagery',
+    name: 'commodore-1541.jpg',
+    url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Commodore-64-1541-Floppy-Drive-01.jpg/' +
+      '960px-Commodore-64-1541-Floppy-Drive-01.jpg',
+    sha256: 'fe359eb5094163549a9b8815390e2ca6444f6aea73275b19c7cb6aef322907c2',
+  },
+];
+
 export const MANIFEST = 'vendored.json';
 
 const KEPT = ['README.md', MANIFEST];
 const VENDOR = 'vendor';
-const VENDOR_ENTRIES = ['.gitattributes', 'vc64web', 'open-roms'];
+// vendor/brand is NCode Brand's: its own vendor/brand/vendoring/vendor-brand.mjs --check covers it (ADR-1012).
+const VENDOR_ENTRIES = ['.gitattributes', 'vc64web', 'open-roms', 'imagery', 'brand'];
+const USER_AGENT = 'c64-tank-wars-vendor (https://github.com/polewskm/c64-tank-wars)';
+
+export function sha256(bytes) {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
+function downloadFolders() {
+  return [...new Set(DOWNLOADS.map((download) => download.folder))];
+}
 
 // The git blob hash of some bytes, which is what GitHub's tree API lists for a file.
 export function gitBlobSha(bytes) {
@@ -167,6 +198,29 @@ export async function fetchVendored(root) {
     };
     writeFileSync(join(root, folder, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
   }
+  await fetchDownloads(root);
+}
+
+// Downloads each of DOWNLOADS into root/<folder>/<name>, refusing one whose SHA-256 isn't its pin. Everything in a
+// download folder but its README.md goes first.
+export async function fetchDownloads(root) {
+  for (const folder of downloadFolders()) {
+    const dir = join(root, folder);
+    mkdirSync(dir, { recursive: true });
+    for (const name of readdirSync(dir)) {
+      if (name !== 'README.md') {
+        rmSync(join(dir, name), { recursive: true, force: true });
+      }
+    }
+  }
+  for (const { folder, name, url, sha256: pinned } of DOWNLOADS) {
+    const bytes = Buffer.from(await (await get(url, { 'user-agent': USER_AGENT })).arrayBuffer());
+    if (sha256(bytes) !== pinned) {
+      throw new Error(`${url} doesn't match its pinned SHA-256 ${pinned}: check the file, then pin its new hash in ` +
+        'DOWNLOADS in tools/vendor.mjs');
+    }
+    writeFileSync(vendoredFile(root, folder, name), bytes);
+  }
 }
 
 // The problems found comparing root/vendor with each folder's vendored.json; [] when all is well.
@@ -197,6 +251,20 @@ export function checkVendored(root) {
       }
     }
   }
+  for (const folder of downloadFolders()) {
+    const pinned = DOWNLOADS.filter((download) => download.folder === folder);
+    for (const { name, sha256: pin } of pinned) {
+      const file = join(root, folder, name);
+      if (!existsSync(file) || sha256(readFileSync(file)) !== pin) {
+        problems.push(`${folder}/${name} differs from its pinned SHA-256: run node tools/vendor.mjs fetch`);
+      }
+    }
+    for (const name of listFiles(join(root, folder))) {
+      if (name !== 'README.md' && !pinned.some((download) => download.name === name)) {
+        problems.push(`${folder}/${name} isn't a pinned download`);
+      }
+    }
+  }
   const vendor = join(root, VENDOR);
   if (existsSync(vendor)) {
     for (const name of readdirSync(vendor)) {
@@ -216,7 +284,7 @@ function report(root) {
     }
     return 1;
   }
-  console.log('vendor: every file matches its pinned commit');
+  console.log('vendor: every file matches its pin');
   return 0;
 }
 
