@@ -24,6 +24,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import ncodeMark from '../../vendor/brand/logo/ncode/mark/ncode-mark-auto.svg';
 import drivePhoto from '../../vendor/imagery/commodore-1541.jpg';
 import computerPhoto from '../../vendor/imagery/commodore-64.jpg';
+import { combineSticks, createJoystickLink, type PadState, RELEASED, type Stick, stickFromGamepads } from './controls';
 import {
   DISK_START,
   emulatorUrl,
@@ -45,7 +46,11 @@ export type AppProps = {
   // The browser's localStorage, or null where the browser refuses it.
   storage: Pick<Storage, 'getItem'> | null;
   fetchBytes: (url: string) => Promise<Uint8Array>;
+  // The browser's gamepads, as navigator.getGamepads() reads them.
+  gamepads?: () => readonly (PadState | null)[];
 };
+
+const noGamepads = () => [];
 
 type Running = { id: number; program: Program; message: LoadMessage; src: string };
 
@@ -68,7 +73,7 @@ function messageOf(error: unknown): string {
 }
 
 // The web version's page: the programs to pick, the emulator, the visitor's ROMs, the controls and the licences.
-export function App({ config, storage, fetchBytes }: AppProps) {
+export function App({ config, storage, fetchBytes, gamepads = noGamepads }: AppProps) {
   const [openRoms, setOpenRoms] = useState<Roms | null>(null);
   const [commodore, setCommodore] = useState(false);
   const [running, setRunning] = useState<Running | null>(null);
@@ -76,6 +81,24 @@ export function App({ config, storage, fetchBytes }: AppProps) {
   const [picked, setPicked] = useState<Partial<Record<RomKey, File>>>({});
   const frame = useRef<HTMLIFrameElement>(null);
   const runs = useRef(0);
+  const link = useRef<((stick: Stick) => void) | null>(null);
+  const touchStick = useRef<Stick>(RELEASED);
+
+  // Sends the joystick the gamepads and the touch controls make together to the emulator, once it plays.
+  const steer = useCallback(() => {
+    link.current?.(combineSticks(stickFromGamepads(gamepads()), touchStick.current));
+  }, [gamepads]);
+
+  // Reads the gamepads once a frame.
+  useEffect(() => {
+    let id = 0;
+    const tick = () => {
+      steer();
+      id = window.requestAnimationFrame(tick);
+    };
+    id = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(id);
+  }, [steer]);
 
   // Puts a new emulator on the page for the program; the effect below hands it the program once it answers.
   const play = useCallback(
@@ -147,6 +170,7 @@ export function App({ config, storage, fetchBytes }: AppProps) {
       if (running.program.file.endsWith('.d64')) {
         emulator.postMessage({ cmd: 'script', script: DISK_START }, origin);
       }
+      link.current = createJoystickLink((script) => emulator.postMessage({ cmd: 'script', script }, origin));
       frame.current?.focus();
       setStatus(`${running.program.label}: playing. Click the screen if your keys don't reach it.`);
     };
@@ -154,6 +178,7 @@ export function App({ config, storage, fetchBytes }: AppProps) {
     return () => {
       window.clearInterval(poll);
       window.removeEventListener('message', onMessage);
+      link.current = null;
     };
   }, [running]);
 
