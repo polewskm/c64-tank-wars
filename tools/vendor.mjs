@@ -11,7 +11,9 @@
 // Usage:
 //   node tools/vendor.mjs fetch    downloads the pinned files, checks each against its commit's blob hash, writes
 //                                  the folders and their vendored.json, then runs the check
-//   node tools/vendor.mjs check    compares the folders with their vendored.json and prints every difference
+//   node tools/vendor.mjs fetch <download folder>
+//                                  downloads only that folder's pinned files, such as vendor/ms-basic
+//   node tools/vendor.mjs check   compares the folders with their vendored.json and prints every difference
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -54,7 +56,8 @@ export const SOURCES = [
 ];
 
 // Files taken from a web address, each pinned by its SHA-256 (ADR-1012): the public-domain photos in vendor/imagery,
-// whose README.md names each one's source page, author and licence.
+// whose README.md names each one's source page, author and licence, and Microsoft's BASIC source for the 6502 and its
+// MIT licence in vendor/ms-basic.
 export const DOWNLOADS = [
   {
     folder: 'vendor/imagery',
@@ -70,6 +73,18 @@ export const DOWNLOADS = [
       '960px-Commodore-64-1541-Floppy-Drive-01.jpg',
     sha256: 'fe359eb5094163549a9b8815390e2ca6444f6aea73275b19c7cb6aef322907c2',
   },
+  {
+    folder: 'vendor/ms-basic',
+    name: 'm6502.asm',
+    url: 'https://raw.githubusercontent.com/microsoft/BASIC-M6502/7460af2c03ae19c0e60ff327489229d2005b9357/m6502.asm',
+    sha256: '8f9e48dcae34eefce0462f1e7c4379dfe2c8aa98c0b772041d9989b40bcbff3b',
+  },
+  {
+    folder: 'vendor/ms-basic',
+    name: 'LICENSE',
+    url: 'https://raw.githubusercontent.com/microsoft/BASIC-M6502/7460af2c03ae19c0e60ff327489229d2005b9357/LICENSE',
+    sha256: '561ee3b30fa5ad0b65e542e85212960769eb9b26d68dca285b739486fa2ce10a',
+  },
 ];
 
 export const MANIFEST = 'vendored.json';
@@ -77,7 +92,7 @@ export const MANIFEST = 'vendored.json';
 const KEPT = ['README.md', MANIFEST];
 const VENDOR = 'vendor';
 // vendor/brand is NCode Brand's: its own vendor/brand/vendoring/vendor-brand.mjs --check covers it (ADR-1012).
-const VENDOR_ENTRIES = ['.gitattributes', 'vc64web', 'open-roms', 'imagery', 'brand'];
+const VENDOR_ENTRIES = ['.gitattributes', 'vc64web', 'open-roms', 'imagery', 'ms-basic', 'brand'];
 const USER_AGENT = 'c64-tank-wars-vendor (https://github.com/polewskm/c64-tank-wars)';
 
 export function sha256(bytes) {
@@ -202,9 +217,10 @@ export async function fetchVendored(root) {
 }
 
 // Downloads each of DOWNLOADS into root/<folder>/<name>, refusing one whose SHA-256 isn't its pin. Everything in a
-// download folder but its README.md goes first.
-export async function fetchDownloads(root) {
-  for (const folder of downloadFolders()) {
+// download folder but its README.md goes first. With only, a download folder such as 'vendor/ms-basic', it empties and
+// downloads that folder alone.
+export async function fetchDownloads(root, only) {
+  for (const folder of downloadFolders().filter((candidate) => only === undefined || candidate === only)) {
     const dir = join(root, folder);
     mkdirSync(dir, { recursive: true });
     for (const name of readdirSync(dir)) {
@@ -214,6 +230,9 @@ export async function fetchDownloads(root) {
     }
   }
   for (const { folder, name, url, sha256: pinned } of DOWNLOADS) {
+    if (only !== undefined && folder !== only) {
+      continue;
+    }
     const bytes = Buffer.from(await (await get(url, { 'user-agent': USER_AGENT })).arrayBuffer());
     if (sha256(bytes) !== pinned) {
       throw new Error(`${url} doesn't match its pinned SHA-256 ${pinned}: check the file, then pin its new hash in ` +
@@ -294,10 +313,14 @@ async function main(argv) {
     await fetchVendored(root);
     return report(root);
   }
+  if (argv.length === 2 && argv[0] === 'fetch' && downloadFolders().includes(argv[1])) {
+    await fetchDownloads(root, argv[1]);
+    return report(root);
+  }
   if (argv.length === 1 && argv[0] === 'check') {
     return report(root);
   }
-  console.error('Usage: node tools/vendor.mjs fetch | check');
+  console.error('Usage: node tools/vendor.mjs fetch [<download folder>] | check');
   return 1;
 }
 
