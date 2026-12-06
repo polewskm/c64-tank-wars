@@ -22,8 +22,8 @@ design they share.
 - **Sound** (v5.0.0) ([#6](https://github.com/polewskm/c64-tank-wars/issues/6)).
 - **Weather** (v6.0.0) ([#7](https://github.com/polewskm/c64-tank-wars/issues/7)).
 - **XC=BASIC version** ([#8](https://github.com/polewskm/c64-tank-wars/issues/8)).
-- **Play anywhere**: a disk menu, web emulators and the C64 Ultimate
-  ([#9](https://github.com/polewskm/c64-tank-wars/issues/9)).
+- **Play anywhere** (v1.1.0 to v1.3.0): the web version at <https://c64.ncode.io/>, a disk menu, web emulators and
+  the C64 Ultimate ([#9](https://github.com/polewskm/c64-tank-wars/issues/9)).
 - **Weapons, money and more players** ([#10](https://github.com/polewskm/c64-tank-wars/issues/10)).
 - **Supply chain.** Keep external inputs pinned and current
   ([ADR-0008](docs/decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)).
