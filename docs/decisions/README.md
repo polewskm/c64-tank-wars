@@ -77,3 +77,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1009](1009-github-pages-serves-every-version-folder-rebuilt-at-each-release.md) | GitHub Pages serves every version folder, rebuilt at each release | Accepted |
 | [1010](1010-each-disk-starts-with-a-basic-v2-menu-from-its-version-folder.md) | Each disk starts with a BASIC V2 menu from its version folder | Accepted |
 | [1011](1011-the-sites-vc64web-page-stays-on-the-site-and-the-games-page-takes-the-visitors-roms.md) | The site's vc64web page stays on the site, and the game's page takes the visitor's ROMs (amends 1007, 1008) | Accepted |
+| [1012](1012-the-web-versions-page-is-typescript-react-and-mui-themed-with-ncode-brand.md) | The web version's page is TypeScript, React and MUI, themed with NCode Brand | Accepted |
