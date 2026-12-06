@@ -244,7 +244,8 @@ screen code byte plus `$80`, `$80`-`$9F` as byte plus `$40`.
 | any other | Nothing |
 
 **Scrolling** moves every row up one, with its colours and its `$D9` byte, and blanks the bottom row; when the new
-top row doesn't begin a logical line, it scrolls once more. The cursor's row goes up with it.
+top row doesn't begin a logical line, it scrolls once more. The cursor's row goes up with it, and so does `$C9`,
+the row where line input began: 1 less each time, unless its bit 7 is set, as it is once that row has left the top.
 
 **Clearing** fills the screen with `$20`, colour RAM with `$0286`, sets bit 7 of every `$D9` byte and homes.
 
@@ -257,27 +258,36 @@ pointers follow. Every routine that moves the cursor leaves `$D1/$D2`, `$F3/$F4`
 
 `CHRIN` from the keyboard returns one logical line of the screen, a character a call, ending with `$0D`.
 
-1. When `$D0` is 0, a line starts: `$C9` = `$D6`, `$CA` = `$D3`, and `$CC` = 0 so the cursor blinks. Wait for
-   `$C6` not 0, take the first character from the buffer, moving the rest down, with interrupts off. While
-   waiting or printing, the cursor's reversed phase is undone first: the character in `$CE` goes back.
-2. Any character but `$0D` is printed with `print_screen`; go back to waiting.
-3. On `$0D`: `$CC` = 1. Find the logical line the cursor is on and its last column that isn't a space; `$C8` is
-   the column after it. When the cursor's logical line begins on row `$C9` and `$CA` is less than `$C8`, reading
-   starts at column `$CA`: what was on the line before the input began, such as a prompt, is left out. Otherwise
-   it starts at column 0. Set `$D3` to that column, `$D0` to 1 and `$D4` to 0.
-4. While `$D0` is not 0: when `$D3` has reached `$C8`, set `$D0` to 0, print `$0D` and return `$0D`. Otherwise
-   read the screen code at `$D3`, add 1 to `$D3`, and return its byte: codes `$00`-`$1F` plus `$40`; `$20`-`$3F`
+1. When `$D0` is 0, a line starts: `$C9` = `$D6` and `$CA` = `$D3`. To wait for a key, `$CC` = 0, so the cursor
+   blinks, until `$C6` is not 0. Then, with interrupts off: `$CC` = 1; when `$CF` is not 0, the cursor's reversed
+   phase is undone, the character in `$CE` going back to the cursor's place with the colour in `$0287`, and
+   `$CF` = 0; and the first character leaves the buffer, the rest moving down. Interrupts go on again.
+2. Any character but `$0D` is printed with `print_screen`; wait for the next key as in step 1.
+3. On `$0D`: find the last column of the cursor's logical line that isn't a space; `$C8` is the column after it,
+   0 on an empty line. When the line's first row is row `$C9`, reading starts at column `$CA`: what was on the
+   line before the input began, such as a prompt, is left out, and a line with nothing from that column on
+   returns only `$0D`. Otherwise it starts at column 0: a line the cursor was moved to is returned whole, and so
+   is a prompt that ends on its line's second row, with the input after it. The cursor goes to that column:
+   `$D3`, and `$D6` for the row that column is on. `$D0` = 1 and `$D4` = 0; `$CC` stays 1.
+4. While `$D0` is not 0: when `$D3` is not less than `$C8`, set `$D0` to 0, print `$0D` and return `$0D`.
+   Otherwise read the screen code at the cursor, move the cursor one column right in its line, `$D6` going to the
+   line's second row at column 40, and return the code's byte: codes `$00`-`$1F` plus `$40`; `$20`-`$3F`
    unchanged; `$40`-`$5F` plus `$80`, except `$5E`, which is `$FF`; `$60`-`$7F` plus `$40`. Bit 7 of the code is
    dropped first; when it was set and `$D4` is not 0, the byte is the control byte instead: `$00`-`$1F` for codes
    `$80`-`$9F`, and `$80`-`$9F` for codes `$C0`-`$DF`. A `$22` flips `$D4`.
 
-`CHRIN` from the screen, device 3, is step 4 from the cursor's place to the end of its logical line.
-`GETIN` from the keyboard takes one character from the buffer, or returns 0 when it is empty.
+A call that finds `$D0` not 0 goes straight to step 4.
+
+`CHRIN` from the screen, device 3: when `$D0` is 0, `$C8` is found as in step 3 and `$D0` = 1 and `$D4` = 0, the
+cursor staying where it is; then step 4, so it returns the line from the cursor's place to its end, then `$0D`.
+`GETIN` from the keyboard returns 0 when `$C6` is 0; otherwise, with interrupts off, the first character leaves
+the buffer, the rest moving down, and it returns that character. It prints nothing and leaves the cursor alone.
 
 ## Channels
 
-Up to ten files are open at once. An error returns with carry set and its number in A; when bit 6 of `$9D` is
-set, it first prints `I/O ERROR #` and the number on a new line.
+Up to ten files are open at once. A routine that ends without an error returns with carry clear. An error ends
+the channels as `clrchn` does and returns with carry set and its number in A; when bit 6 of `$9D` is set, it
+first prints `$0D`, `I/O ERROR #` and the number's digit with `print_screen`: nothing after them.
 
 | Number | Error |
 | --- | --- |
@@ -292,16 +302,18 @@ set, it first prints `I/O ERROR #` and the number on a new line.
 | 8 | Missing file name |
 | 9 | Illegal device number |
 
-Devices: 0 the keyboard, 3 the screen, 4 to 30 the serial bus. Devices 1 and 2, the tape and RS-232, give error 5.
+Devices: 0 the keyboard, 3 the screen, 4 and above the serial bus. Devices 1 and 2, the tape and RS-232, give
+error 5.
 
 - **`SETLFS`** `$FFBA`: A to `$B8`, X to `$BA`, Y to `$B9`. **`SETNAM`** `$FFBD`: A to `$B7`, X and Y to
   `$BB/$BC`. **`READST`** `$FFB7`: A = `$90`. **`SETMSG`** `$FF90`: A to `$9D`. **`SETTMO`** `$FFA2`: A to `$0285`.
   **`MEMTOP`** `$FF99` and **`MEMBOT`** `$FF9C`: with carry set, X and Y = `$0283/$0284` or `$0281/$0282`; with
   carry clear, the other way.
-- **`open`** `$FFC0`: logical number 0 is error 6; a number already open, error 2; ten open, error 1. Add the file:
-  number, device, and secondary address with `$60` added. On the serial bus, when the name is not empty: `LISTEN`,
-  `SECOND` with `$F0` plus the secondary address's low four bits, the name through `CIOUT`, `UNLSN`; status bit 7
-  after `LISTEN` is error 5.
+- **`open`** `$FFC0`, the file `SETLFS` and `SETNAM` set: logical number 0 is error 6; a number already open,
+  error 2; ten open, error 1; device 1 or 2, error 5, checked in that order, and none of them adds a file. Add the
+  file after the last one and add 1 to `$98`: number, device, and secondary address with its bits 5 and 6 set.
+  On the serial bus, when the name is not empty: `LISTEN`, `SECOND` with `$F0` plus the secondary address's low
+  four bits, the name through `CIOUT`, `UNLSN`; status bit 7 after `LISTEN` is error 5.
 - **`close`** `$FFC3`, A the logical number: a number that isn't open is no error. On the serial bus: `LISTEN`,
   `SECOND` with `$E0` plus the low four bits, `UNLSN`. Remove the file by moving the last one into its place.
 - **`chkin`** `$FFC6`, X the logical number: not open is error 3. The keyboard and the screen become `$99`. On the
@@ -309,10 +321,11 @@ Devices: 0 the keyboard, 3 the screen, 4 to 30 the serial bus. Devices 1 and 2, 
 - **`chkout`** `$FFC9`: not open is error 3; the keyboard is error 7; the screen becomes `$9A`. On the serial bus:
   `LISTEN`, `SECOND` with the stored secondary address; status bit 7 is error 5; the device becomes `$9A`.
 - **`clrchn`** `$FFCC`: `UNLSN` when `$9A` is 4 or more, `UNTLK` when `$99` is; then `$9A` = 3 and `$99` = 0.
-- **`chrin`** `$FFCF`: [line input](#line-input) for devices 0 and 3. On the serial bus: 13 when the status is
-  not 0, else `ACPTR`. It keeps X and Y.
-- **`getin`** `$FFE4`: the keyboard buffer for device 0; else as `chrin`.
-- **`chrout`** `$FFD2`: `print_screen` for device 3, `CIOUT` on the serial bus. It keeps A, X and Y.
+- **`chrin`** `$FFCF`, from the device in `$99`: [line input](#line-input) for devices 0 and 3. On the serial bus:
+  13 when the status is not 0, else `ACPTR`. It keeps X and Y.
+- **`getin`** `$FFE4`: the keyboard buffer for device 0; else as `chrin`. It keeps X and Y.
+- **`chrout`** `$FFD2`, to the device in `$9A`: `print_screen` for device 3, `CIOUT` on the serial bus. It keeps
+  A, X and Y.
 - **`clall`** `$FFE7`: `$98` = 0, then `clrchn`.
 
 The serial bus's own routines, `LISTEN` `$FFB1`, `TALK` `$FFB4`, `SECOND` `$FF93`, `TKSA` `$FF96`, `CIOUT`
