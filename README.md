@@ -23,23 +23,36 @@ joystick in either port or the keyboard controls whoever's turn it is.
 
 ## Play It
 
-Each [release](https://github.com/polewskm/c64-tank-wars/releases) carries the disk `tankwars-<tag>.d64`, such as `tankwars-v1.1.0.d64`, with both
-versions, and each program on its own as a `.prg`.
+Each [release](https://github.com/polewskm/c64-tank-wars/releases) carries the disk `tankwars-<tag>.d64`, such as
+`tankwars-v1.3.0.d64`, with both versions, and each program on its own as a `.prg`. The site serves each version
+folder's files too, such as <https://c64.ncode.io/v1/tankwars.d64>, <https://c64.ncode.io/v1/tankwars.prg> and
+<https://c64.ncode.io/v1/tankwars-basic.prg>, to a page on any site.
 
-- **VICE:** `x64sc -autostart tankwars-v1.1.0.d64` shows the disk's menu; or drag the file onto its window. Pick a
+- **VICE:** `x64sc -autostart tankwars-v1.3.0.d64` shows the disk's menu; or drag the file onto its window. Pick a
   version with a joystick in either port or the cursor keys, then fire, RETURN or SPACE.
-- **From the disk, on any C64:** `LOAD"*",8` then `RUN` shows the menu; or `LOAD"TANK WARS",8,1` then `RUN` for the assembly version, `LOAD"TANK WARS BASIC",8`
-  then `RUN` for BASIC (it takes a few seconds to draw its tanks).
-- **C64 Ultimate:** copy the `.d64` or a `.prg` to a USB stick and run it from the Ultimate's menu.
-- **Web emulators** that load a `.prg` or `.d64` from your computer run it too, and so do those that load one from an
-  address: the site serves each version's files beside its page, such as <https://c64.ncode.io/v1/tankwars.d64>, to a
-  page on any site.
+- **From the disk, on any C64:** `LOAD"*",8` then `RUN` shows the menu; or `LOAD"TANK WARS",8,1` then `RUN` for the
+  assembly version, `LOAD"TANK WARS BASIC",8` then `RUN` for BASIC, which shows `DRAWING THE TANKS, PLEASE WAIT...`
+  while it draws its tanks.
+- **C64 Ultimate:** copy the `.d64` or a `.prg` to a USB stick and plug it into the Ultimate. In the Ultimate's menu,
+  browse to the stick and pick the file: a `.prg` runs straight from the menu, and the `.d64` with the menu's
+  Mount & Run command, which mounts it in the Ultimate's drive, as
+  [the Ultimate 64's manual](https://1541u-documentation.readthedocs.io/en/latest/ultimate64-manual.html) describes.
 - **In a browser:** <https://c64.ncode.io/> plays the newest version, and each version folder has a page of its own,
   such as <https://c64.ncode.io/v1/>, which each release's notes link. The assembly version starts at once on the MEGA65
   project's free Open ROMs; the BASIC version and the disk start once you give the page your own Commodore KERNAL,
   BASIC, character and 1541 ROM files, which stay in your browser. Click the C64's screen and play with the keys below,
   or with a gamepad: its left stick or d-pad, and A, B, X, Y, a shoulder button or a trigger to fire. On a touch
   screen, the page shows a joystick and a Fire button by the C64's screen.
+- **C64 Online,** <https://c64online.com/c64-online-emulator/>, brings its own ROMs and runs all three files:
+  download one from a release, click the Load Program button (the folder) under the C64's screen and pick the file.
+  A `.prg` starts at once, the BASIC version once it has drawn its tanks. The `.d64` starts the disk's menu: RETURN
+  picks the assembly version, and cursor down then RETURN the BASIC version. It loads files from your computer, so
+  no link here opens the game in it.
+- **VirtualC64 Web,** <https://vc64web.github.io/>, the emulator the site's page embeds, opens a file from a link:
+  <https://vc64web.github.io/#openROMS=true#https://c64.ncode.io/v1/tankwars.prg> starts the assembly version at
+  once on the MEGA65 project's free Open ROMs. On them the BASIC version stops with `?NOT IMPLEMENTED ERROR IN 30`,
+  and a link to the disk, <https://vc64web.github.io/#https://c64.ncode.io/v1/tankwars.d64>, first opens its System
+  ROMs dialog, which asks for Commodore's BASIC, KERNAL and character ROMs, and the 1541's for a disk.
 - **A local preview:** `./build/build.ps1` also builds the web version into `artifacts/site/` (it needs pnpm, as
   [CONTRIBUTING.md](CONTRIBUTING.md) says), and `node tools/serve.mjs` serves it at <http://127.0.0.1:8064/>, each
   version folder at its own path, such as <http://127.0.0.1:8064/v1/>.
