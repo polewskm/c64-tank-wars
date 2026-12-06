@@ -7,7 +7,15 @@ import { App, type AppProps } from './App';
 import type { PadState } from './controls';
 import { readPageConfig, STORED_ROMS, toBase64 } from './play';
 
-afterEach(cleanup);
+const scrollIntoView = vi.fn();
+// jsdom lays nothing out and has no scrollIntoView, so the tests record each call.
+Element.prototype.scrollIntoView = scrollIntoView;
+
+afterEach(() => {
+  cleanup();
+  scrollIntoView.mockClear();
+  vi.unstubAllGlobals();
+});
 
 const config = readPageConfig({
   version: 'v1',
@@ -28,6 +36,24 @@ function fakeFetch() {
 
 function storageWith(entries: Record<string, string>): Pick<Storage, 'getItem'> {
   return { getItem: (key) => entries[key] ?? null };
+}
+
+// A matchMedia that records each query and its `change` listeners, which a test calls to turn the phone.
+function fakeMatchMedia() {
+  const queries: string[] = [];
+  const listeners: (() => void)[] = [];
+  const matchMedia = (query: string) => {
+    queries.push(query);
+    return {
+      matches: false,
+      media: query,
+      addEventListener: (_type: string, listener: () => void) => {
+        listeners.push(listener);
+      },
+      removeEventListener: () => {},
+    };
+  };
+  return { queries, listeners, matchMedia };
 }
 
 function button(name: string): HTMLButtonElement {
@@ -135,6 +161,44 @@ test('without a touch screen, the page shows no joystick', async () => {
   await playing();
   expect(screen.queryByRole('group', { name: 'Joystick' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Fire' })).toBeNull();
+  expect(scrollIntoView).not.toHaveBeenCalled();
+});
+
+test('on a touch screen, the page scrolls the screen and the touch controls into view once the emulator plays', async () => {
+  render(<App config={config} storage={null} fetchBytes={fakeFetch().fetchBytes} touch />);
+  const frame = await emulatorFrame();
+  expect(scrollIntoView).not.toHaveBeenCalled();
+  const emulator = frame.contentWindow as Window;
+  vi.spyOn(emulator, 'postMessage').mockImplementation(() => {});
+  act(() => {
+    window.dispatchEvent(new MessageEvent('message', { data: { msg: 'render_run_state' }, source: emulator }));
+  });
+  expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+  const area = scrollIntoView.mock.contexts[0] as HTMLElement;
+  expect(area.contains(frame)).toBe(true);
+  expect(area.contains(screen.getByRole('group', { name: 'Joystick' }))).toBe(true);
+  expect(area.contains(button('Fire'))).toBe(true);
+});
+
+test('on a touch screen, the page scrolls the play area into view again when the phone turns', async () => {
+  const media = fakeMatchMedia();
+  vi.stubGlobal('matchMedia', media.matchMedia);
+  await playing({ touch: true });
+  expect(media.queries).toContain('(orientation: landscape)');
+  act(() => {
+    for (const listener of media.listeners) {
+      listener();
+    }
+  });
+  expect(scrollIntoView).toHaveBeenCalledTimes(2);
+});
+
+test('on a touch screen, the header shows the title without the photo', async () => {
+  render(<App config={config} storage={null} fetchBytes={fakeFetch().fetchBytes} touch />);
+  await emulatorFrame();
+  expect(screen.getByRole('heading', { level: 1, name: 'C64 Tank Wars v1' })).toBeTruthy();
+  expect(screen.queryByRole('img', { name: 'A Commodore 64 home computer' })).toBeNull();
 });
 
 test('a gamepad steers port 2 once the emulator plays', async () => {
