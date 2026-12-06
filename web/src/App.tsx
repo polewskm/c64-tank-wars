@@ -82,9 +82,11 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
   const [openRoms, setOpenRoms] = useState<Roms | null>(null);
   const [commodore, setCommodore] = useState(false);
   const [running, setRunning] = useState<Running | null>(null);
+  const [playingId, setPlayingId] = useState<number | null>(null);
   const [status, setStatus] = useState('');
   const [picked, setPicked] = useState<Partial<Record<RomKey, File>>>({});
   const frame = useRef<HTMLIFrameElement>(null);
+  const playArea = useRef<HTMLDivElement>(null);
   const runs = useRef(0);
   const link = useRef<((stick: Stick) => void) | null>(null);
   const touchStick = useRef<Stick>(RELEASED);
@@ -178,6 +180,7 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
       link.current = createJoystickLink((script) => emulator.postMessage({ cmd: 'script', script }, origin));
       frame.current?.focus();
       setStatus(`${running.program.label}: playing. Click the screen if your keys don't reach it.`);
+      setPlayingId(running.id);
     };
     window.addEventListener('message', onMessage);
     return () => {
@@ -186,6 +189,22 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
       link.current = null;
     };
   }, [running]);
+
+  // On a touch screen, scrolls the screen and the touch controls into view once the emulator plays, and again when the
+  // phone turns, as little as shows them all.
+  useEffect(() => {
+    if (!touch || playingId === null) {
+      return;
+    }
+    const fit = () => playArea.current?.scrollIntoView({ block: 'nearest' });
+    fit();
+    if (typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const turned = window.matchMedia('(orientation: landscape)');
+    turned.addEventListener('change', fit);
+    return () => turned.removeEventListener('change', fit);
+  }, [touch, playingId]);
 
   const pick = (program: Program) => {
     if (openRoms) {
@@ -242,21 +261,23 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
       <Paper component="header" sx={{ p: 2, mb: 2 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
           <Box sx={{ flex: 1 }}>
-            <Typography variant="h1" sx={{ fontFamily: C64_FONT, fontSize: '1.75rem', mb: 1 }}>
+            <Typography variant="h1" sx={{ fontFamily: C64_FONT, fontSize: touch ? '1.125rem' : '1.75rem', mb: 1 }}>
               C64 Tank Wars {config.version}
             </Typography>
             <Typography>
               An artillery duel for the Commodore 64, running in vc64web, a C64 emulator in your browser.
             </Typography>
           </Box>
-          <Box
-            component="img"
-            src={computerPhoto}
-            alt="A Commodore 64 home computer"
-            width={960}
-            height={543}
-            sx={{ width: { xs: '100%', sm: 280 }, height: 'auto' }}
-          />
+          {!touch && (
+            <Box
+              component="img"
+              src={computerPhoto}
+              alt="A Commodore 64 home computer"
+              width={960}
+              height={543}
+              sx={{ width: { xs: '100%', sm: 280 }, height: 'auto' }}
+            />
+          )}
         </Stack>
       </Paper>
       <Stack component="main" spacing={2}>
@@ -279,6 +300,7 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
         </Typography>
         {running && (
           <Box
+            ref={playArea}
             sx={{
               display: 'grid',
               gap: 2,
