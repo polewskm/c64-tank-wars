@@ -68,9 +68,9 @@ const Screen = styled('iframe')({
 });
 
 const CONTROLS = [
-  ['Barrel left / right', 'Cursor left / right'],
-  ['More / less power', 'Cursor up / down'],
-  ['Fire, and play again after a win', 'RETURN or SPACE'],
+  ['Barrel left / right', 'Cursor left / right', 'Left stick or d-pad left / right', 'Left / Right'],
+  ['More / less power', 'Cursor up / down', 'Left stick or d-pad up / down', 'Up / Down'],
+  ['Fire, and play again after a win', 'RETURN or SPACE', 'A, B, X, Y, a shoulder button or a trigger', 'Fire'],
 ];
 
 function messageOf(error: unknown): string {
@@ -342,24 +342,32 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
             Controls
           </Typography>
           <Typography sx={{ mb: 1 }}>
-            Click the C64's screen, then play with your keyboard. The players take turns at the same keys.
+            Play with the keyboard once you have clicked the C64's screen, with a gamepad, or on a touch screen with the
+            joystick and Fire button by the screen. A gamepad counts once you press one of its buttons. The players take
+            turns at the same controls.
           </Typography>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Action</TableCell>
-                <TableCell>Keys</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {CONTROLS.map(([action, keys]) => (
-                <TableRow key={action}>
-                  <TableCell>{action}</TableCell>
-                  <TableCell>{keys}</TableCell>
+          <Box sx={{ overflowX: 'auto' }}>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Action</TableCell>
+                  <TableCell>Keys</TableCell>
+                  <TableCell>Gamepad</TableCell>
+                  <TableCell>Touch screen</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHead>
+              <TableBody>
+                {CONTROLS.map(([action, keys, gamepad, touchScreen]) => (
+                  <TableRow key={action}>
+                    <TableCell>{action}</TableCell>
+                    <TableCell>{keys}</TableCell>
+                    <TableCell>{gamepad}</TableCell>
+                    <TableCell>{touchScreen}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Box>
         </Paper>
       </Stack>
       <Box component="footer" aria-labelledby="about-title" sx={{ mt: 3 }}>

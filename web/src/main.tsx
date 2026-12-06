@@ -7,6 +7,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { StrictMode, useMemo } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App, type AppProps } from './App';
+import { readGamepads } from './controls';
 import { fetchBytes, readPageConfig } from './play';
 import { createPageTheme } from './theme';
 
@@ -22,10 +23,11 @@ function localStorageOrNull(): Storage | null {
 function Page(props: AppProps) {
   const dark = useMediaQuery('(prefers-color-scheme: dark)');
   const theme = useMemo(() => createPageTheme(dark ? 'dark' : 'light'), [dark]);
+  const touch = useMediaQuery('(pointer: coarse)');
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline enableColorScheme />
-      <App {...props} />
+      <App {...props} touch={touch} gamepads={readGamepads} />
     </ThemeProvider>
   );
 }

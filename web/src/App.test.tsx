@@ -155,3 +155,12 @@ test('a gamepad steers port 2 once the emulator plays', async () => {
     ),
   );
 });
+
+test('the controls list names the keys, the gamepad and the touch controls', async () => {
+  render(<App config={config} storage={null} fetchBytes={fakeFetch().fetchBytes} />);
+  await emulatorFrame();
+  expect(screen.getByRole('columnheader', { name: 'Gamepad' })).toBeTruthy();
+  expect(screen.getByRole('columnheader', { name: 'Touch screen' })).toBeTruthy();
+  expect(screen.getByRole('cell', { name: 'A, B, X, Y, a shoulder button or a trigger' })).toBeTruthy();
+  expect(screen.getByRole('cell', { name: 'Left stick or d-pad up / down' })).toBeTruthy();
+});
