@@ -47,7 +47,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 
 ## Conventions
 
-- **Two versions, one game.** Each iteration's `basic/tankwars.bas` (stock BASIC V2, no machine code) and`
+- **Two versions, one game.** Each iteration's `basic/tankwars.bas` (stock BASIC V2, no machine code) and
   `asm/tankwars.asm` (64tass) gain the same features in the same iteration ([ADR-1000](docs/decisions/1000-the-game-is-written-in-basic-v2-and-6502-assembly-side-by-side.md)).
   [docs/designs/game-design.md](docs/designs/game-design.md) is the design both follow: memory maps, physics constants,
   controls. Change it in the same pull request as a change to any of them.
@@ -64,6 +64,23 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   template's Epic and Story type names where they would fail.
 - **Tooling** is Node.js ES modules using only Node's built-in modules (`tools/*.mjs`), with PowerShell 7.6 or later as glue
   (`build/*.ps1`); never Python ([ADR-1001](docs/decisions/1001-64tass-and-nodejs-build-every-program-and-disk.md)).
+- **The web page.** `web/` holds the one page every version folder shares: a TypeScript, React and MUI package of
+  its own, pinned exactly in `web/package.json` and `web/pnpm-lock.yaml` and installed with pnpm 10
+  ([ADR-1012](docs/decisions/1012-the-web-versions-page-is-typescript-react-and-mui-themed-with-ncode-brand.md)).
+  Change the page in `web/index.html` and `web/src/`: `./build/build.ps1` builds it into `artifacts/web/`,
+  `./build/test.ps1` type-checks, lints and tests it, and `tools/site-build.mjs` writes each version's page on the
+  site from it.
+- **Vendored files.** `vendor/` holds other projects' files byte for byte as their pins have them: never edit one by
+  hand, except a folder's `README.md`, which names its pins; `./build/test.ps1` fails on a vendored file that
+  differs from its pin. `node tools/vendor.mjs fetch` writes `vc64web/`, `open-roms/` and `imagery/` from `SOURCES`
+  and `DOWNLOADS` in `tools/vendor.mjs`, where a pin moves together with the folder's `README.md`
+  ([ADR-1007](docs/decisions/1007-the-web-version-embeds-vc64web-vendored-at-a-pinned-commit.md)), and the weekly
+  vendor-updates workflow keeps a `vendor-update` issue open while vc64web's or the Open ROMs' upstream has moved.
+  `brand/` changes only through `node vendor/brand/vendoring/vendor-brand.mjs --update <version> --lock
+  vendor/brand/brand.lock.json`, run from the repository root, as
+  [vendor/brand/README.md](vendor/brand/README.md) shows. The site's `vc64web/index.html` differs from the vendored
+  one only by `EMULATOR_PAGE_CHANGES` in `tools/site-build.mjs`: change the emulator's page there, never in
+  `vendor/vc64web/` ([ADR-1011](docs/decisions/1011-the-sites-vc64web-page-stays-on-the-site-and-the-games-page-takes-the-visitors-roms.md)).
 - **PowerShell.** Write `${env:NAME}:` where a colon follows an environment variable: PowerShell reads `$env:NAME:`
   as one drive-qualified name and prints nothing, and `tools/pages-workflow.test.mjs` fails on it in any workflow.
   `Select-String` matches without regard to case by default, so a check for a name uses `-CaseSensitive` and `\b`,
