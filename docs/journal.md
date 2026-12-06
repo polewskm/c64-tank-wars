@@ -225,3 +225,27 @@ and a C64 Ultimate runs them from a USB stick (option 1):
   [NCodeGroup/project-template#861](https://github.com/NCodeGroup/project-template/issues/861) (the package manager)
   and [#862](https://github.com/NCodeGroup/project-template/issues/862) (the frontend stack of every deployable with
   a web frontend).
+
+### Lessons
+
+- In PowerShell, `"$env:HEAD_SHA: ..."` reads `HEAD_SHA:` as a drive-qualified name and prints nothing: write
+  `${env:HEAD_SHA}:`. `tools/pages-workflow.test.mjs` now fails on `$env:NAME:` in any workflow
+  ([AGENTS.md](../AGENTS.md#conventions)).
+- `Select-String` matches without regard to case by default, so a check for a name uses `-CaseSensitive` and `\b`,
+  not a trailing space ([AGENTS.md](../AGENTS.md#conventions)).
+- Everything the project ships is built in GitHub Actions, and nothing needs a machine at hand: a C64 Ultimate plays
+  a release's files from a USB stick, so #26 closed as not planned ([AGENTS.md](../AGENTS.md#conventions)).
+- The Pages site deploys only when a merge tags a release: a pull request with no `Release:` line runs the Pages
+  workflow, and its build and deploy jobs skip by design
+  ([ADR-1009](decisions/1009-github-pages-serves-every-version-folder-rebuilt-at-each-release.md)).
+- Commodore's KERNAL and BASIC ROMs aren't freely redistributable, so the web version boots MEGA65's Open ROMs, which
+  run the assembly version but not the BASIC version or the disk
+  ([ADR-1008](decisions/1008-open-roms-boot-the-web-version-and-commodore-roms-come-from-the-visitor.md)).
+- Marcin's web pages use NCode's frontend stack, TypeScript, React and MUI built by Vite and tested by Vitest, never
+  plain JavaScript; tooling scripts stay `.mjs`
+  ([ADR-1012](decisions/1012-the-web-versions-page-is-typescript-react-and-mui-themed-with-ncode-brand.md)).
+- CodeQL's findings arrive as review threads from `github-advanced-security`; each is fixed, or dismissed with its
+  reason and answered on its thread, like any other discussion (the template's
+  [ADR-0014](decisions/project-template/0014-every-pull-request-discussion-is-remediated-and-replied-to-before-it-merges.md)).
+- No web emulator tried opens the disk from a link without Commodore's ROMs, so a release links the site's page and
+  the README gives each emulator's steps ([design, Q3](designs/game-design.md#open-questions)).
