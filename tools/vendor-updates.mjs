@@ -39,6 +39,17 @@ export function movedUpstreams(pins, newest) {
   return moved;
 }
 
+// The SHA and committer date of the newest commit on a repository's default branch, read through gh. It refuses an
+// answer that is not a 40-character SHA and a date.
+export function newestCommit(repository, gh) {
+  const answer = JSON.parse(gh(['api', `repos/${repository}/commits/HEAD`, '--jq', '{sha: .sha, date: .commit.committer.date}']));
+  const { sha, date } = answer ?? {};
+  if (typeof sha !== 'string' || !/^[0-9a-f]{40}$/.test(sha) || typeof date !== 'string' || Number.isNaN(Date.parse(date))) {
+    throw new Error(`GitHub's answer for ${repository} has no commit SHA and date`);
+  }
+  return { sha, date };
+}
+
 // The UTC day, as YYYY-MM-DD, that falls COOLDOWN_DAYS days after the ISO date.
 export function readyOn(date) {
   return new Date(Date.parse(date) + COOLDOWN_DAYS * 86_400_000).toISOString().slice(0, 10);

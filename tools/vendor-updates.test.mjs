@@ -2,9 +2,25 @@
 // SPDX-License-Identifier: MIT
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SOURCES } from './vendor.mjs';
-import { WATCHED, issueBody, movedUpstreams, pinnedCommits, readyOn } from './vendor-updates.mjs';
+import { WATCHED, issueBody, movedUpstreams, newestCommit, pinnedCommits, readyOn } from './vendor-updates.mjs';
+
+// A fake gh: answers each call from answers, keyed by its first two arguments, such as 'issue list' (a string, or a
+// function of the args), records every call's args, and reads the file each --body-file names into bodies.
+function fakeGh(answers) {
+  const calls = [];
+  const bodies = [];
+  const gh = (args) => {
+    calls.push(args);
+    const at = args.indexOf('--body-file');
+    if (at !== -1) bodies.push(readFileSync(args[at + 1], 'utf8'));
+    const answer = answers[`${args[0]} ${args[1]}`];
+    return typeof answer === 'function' ? answer(args) : (answer ?? '');
+  };
+  return { gh, calls, bodies };
+}
 
 const pins = [
   { folder: 'vendor/a', repository: 'o/a', commit: 'a1' },
@@ -41,6 +57,18 @@ test('movedUpstreams lists only the upstreams whose newest commit differs from t
 test('movedUpstreams refuses a pin with no newest commit', () => {
   const newest = new Map([['o/a', { sha: 'a1', date: '2026-01-01T00:00:00Z' }]]);
   assert.throws(() => movedUpstreams(pins, newest), /no newest commit for o\/b/);
+});
+
+test('newestCommit asks gh for the default branch\'s newest commit', () => {
+  const sha = 'abcdef0' + '1'.repeat(33);
+  const { gh, calls } = fakeGh({ 'api repos/o/a/commits/HEAD': JSON.stringify({ sha, date: '2026-12-01T10:00:00Z' }) });
+  assert.deepEqual(newestCommit('o/a', gh), { sha, date: '2026-12-01T10:00:00Z' });
+  assert.deepEqual(calls, [['api', 'repos/o/a/commits/HEAD', '--jq', '{sha: .sha, date: .commit.committer.date}']]);
+});
+
+test('newestCommit refuses an answer without a commit SHA and date', () => {
+  const { gh } = fakeGh({ 'api repos/o/a/commits/HEAD': '{"sha":"x","date":null}' });
+  assert.throws(() => newestCommit('o/a', gh), /no commit SHA and date/);
 });
 
 test('readyOn is the day three days after the commit, in UTC', () => {
