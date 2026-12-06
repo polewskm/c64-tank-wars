@@ -70,6 +70,16 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   Change the page in `web/index.html` and `web/src/`: `./build/build.ps1` builds it into `artifacts/web/`,
   `./build/test.ps1` type-checks, lints and tests it, and `tools/site-build.mjs` writes each version's page on the
   site from it.
+- **Vendored files.** `vendor/` holds other projects' files byte for byte as their pins have them: never edit one by
+  hand, except a folder's `README.md`, which names its pins; `./build/test.ps1` fails on a vendored file that
+  differs from its pin. `node tools/vendor.mjs fetch` writes `vc64web/`, `open-roms/` and `imagery/` from `SOURCES`
+  and `DOWNLOADS` in `tools/vendor.mjs`, where a pin moves together with the folder's `README.md`
+  ([ADR-1007](docs/decisions/1007-the-web-version-embeds-vc64web-vendored-at-a-pinned-commit.md)), and the weekly
+  vendor-updates workflow keeps a `vendor-update` issue open while vc64web's or the Open ROMs' upstream has moved.
+  `brand/` changes only through `vendor/brand/vendoring/vendor-brand.mjs --update <version>`, as
+  [vendor/brand/README.md](vendor/brand/README.md) shows. The site's `vc64web/index.html` differs from the vendored
+  one only by `EMULATOR_PAGE_CHANGES` in `tools/site-build.mjs`: change the emulator's page there, never in
+  `vendor/vc64web/` ([ADR-1011](docs/decisions/1011-the-sites-vc64web-page-stays-on-the-site-and-the-games-page-takes-the-visitors-roms.md)).
 - **PowerShell.** Write `${env:NAME}:` where a colon follows an environment variable: PowerShell reads `$env:NAME:`
   as one drive-qualified name and prints nothing, and `tools/pages-workflow.test.mjs` fails on it in any workflow.
   `Select-String` matches without regard to case by default, so a check for a name uses `-CaseSensitive` and `\b`,
