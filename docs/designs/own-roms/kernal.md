@@ -50,7 +50,9 @@ step stops and escalates.
 ## Memory Locations
 
 The KERNAL keeps its state where the C64's published memory map says it is, because programs read and write these
-locations.
+locations. It uses none of the locations that map leaves to programs: `$02`, `$FB`-`$FE`, `$02A7`-`$02FF`,
+`$0334`-`$033B` and `$03FC`-`$03FF`. A routine that needs a work pointer of its own takes `$AC/$AD` and
+`$AE/$AF`; the interrupt handler uses neither.
 
 | Address | Name | Holds |
 | --- | --- | --- |
