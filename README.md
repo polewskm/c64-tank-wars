@@ -38,11 +38,14 @@ folder's files too, such as <https://c64.ncode.io/v1/tankwars.d64>, <https://c64
   Mount & Run command, which mounts it in the Ultimate's drive, as
   [the Ultimate 64's manual](https://1541u-documentation.readthedocs.io/en/latest/ultimate64-manual.html) describes.
 - **In a browser:** <https://c64.ncode.io/> plays the newest version, and each version folder has a page of its own,
-  such as <https://c64.ncode.io/v1/>, which each release's notes link. The assembly version starts at once on the MEGA65
-  project's free Open ROMs; the BASIC version and the disk start once you give the page your own Commodore KERNAL,
-  BASIC, character and 1541 ROM files, which stay in your browser. Click the C64's screen and play with the keys below,
-  or with a gamepad: its left stick or d-pad, and A, B, X, Y, a shoulder button or a trigger to fire. On a touch
-  screen, the page shows a joystick and a Fire button by the C64's screen.
+  such as <https://c64.ncode.io/v1/>, which each release's notes link. The page's ROM panel offers ROM profiles, each
+  naming a ROM for the emulator's KERNAL, BASIC, character set and 1541 drive slots: **Free: MEGA65 Open ROMs**, the
+  default, starts the assembly version at once, and **Your own ROMs** plays every program once its four slots hold your
+  own Commodore ROM files. In any profile you can replace any slot with a file of your own, which stays in your
+  browser, kept for that profile; the page then offers each program whose slots are all filled, and warns when only one
+  of KERNAL and BASIC is replaced, since each BASIC calls into its own KERNAL. Click the C64's screen and play with the
+  keys below, or with a gamepad: its left stick or d-pad, and A, B, X, Y, a shoulder button or a trigger to fire. On a
+  touch screen, the page shows a joystick and a Fire button by the C64's screen.
 - **C64 Online,** <https://c64online.com/c64-online-emulator/>, brings its own ROMs and runs all three files:
   download one from a release, click the Load Program button (the folder) under the C64's screen and pick the file.
   A `.prg` starts at once, the BASIC version once it has drawn its tanks. The `.d64` starts the disk's menu: RETURN

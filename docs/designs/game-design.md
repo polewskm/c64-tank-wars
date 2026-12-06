@@ -145,9 +145,9 @@ Vite builds its TypeScript, React and MUI sources in `web/` into `artifacts/web/
 page the page's `assets/`, the emulator from `vendor/vc64web/` in `vc64web/`, the Open ROMs from
 `vendor/open-roms/` in `open-roms/`, NCode Brand's notices in `brand/` and the photos' credits in `imagery/`
 ([D7](#decisions), [D8](#decisions), [D11](#decisions)). Every address on the site is relative, so it works at the
-root of any domain ([D9](#decisions)). The page starts the emulator in an `<iframe>` and hands it the ROMs and the
-program picked. `node tools/vendor.mjs fetch` copies the vendored files from their pinned commits and addresses,
-`node vendor/brand/vendoring/vendor-brand.mjs --update` takes NCode Brand's from a release, and
+root of any domain ([D9](#decisions)). The page starts the emulator in an `<iframe>` and hands it the ROMs of the
+visitor's ROM profile and the program picked. `node tools/vendor.mjs fetch` copies the vendored files from their pinned
+commits and addresses, `node vendor/brand/vendoring/vendor-brand.mjs --update` takes NCode Brand's from a release, and
 `node tools/serve.mjs` serves the site at `http://127.0.0.1:8064/`.
 
 ## Security Analysis
@@ -162,8 +162,8 @@ program picked. `node tools/vendor.mjs fetch` copies the vendored files from the
 | A compromised npm package reaches the page | pnpm installs only the exact versions `web/pnpm-lock.yaml` holds, with `--frozen-lockfile`; a version must be three days old before pnpm or Dependabot takes it; no package's install script runs (`strictDepBuilds`); pnpm and `pnpm/action-setup` are pinned ([D12](#decisions)) | Trust in React, MUI, Emotion and the tools that build the bundle (Vite, TypeScript), at their pinned versions |
 | A vendored NCode Brand file differs from its release | `vendor-brand.mjs` verifies the release archive's build provenance attestation before it writes, and `./build/test.ps1` checks every file against `vendor/brand/brand.lock.json` ([D12](#decisions)) | Trust in NCodeGroup/brand's publish workflow |
 | A photo differs from the one whose licence was read | `tools/vendor.mjs` refuses a download whose SHA-256 isn't its pin, and `./build/test.ps1` checks the files offline ([D12](#decisions)) | None |
-| A Commodore ROM ends up on the site | Only Open ROMs are vendored, and `./build/test.ps1` fails on any file on the site the build doesn't put there ([D8](#decisions)) | None |
-| The visitor's own ROMs leak | The page hands them only to the emulator, which keeps them in the browser's `localStorage`; nothing uploads them | Only the site's own pages, on its own origin, can read them |
+| A Commodore ROM ends up on the site | Only the built-in ROM profiles' ROMs are vendored, each with its licence, and `./build/test.ps1` fails on any file on the site the build doesn't put there and on any `.rom` or `.bin` file no built-in profile names ([D8](#decisions)) | None |
+| The visitor's own ROMs leak | The page keeps them in the browser's `localStorage`, for each profile, and hands them only to the emulator, which keeps the ones it is handed there too; nothing uploads them | Only the site's own pages, on its own origin, can read them |
 
 The programs themselves run offline on an 8-bit computer and handle no data from anyone else; the web version's page
 handles only the ROM files a visitor picks.
@@ -210,9 +210,13 @@ owner ([D12](#decisions)).
 - **D7.** The web version embeds vc64web, VirtualC64's web port (GPL-3.0), vendored unmodified at a pinned commit in
   `vendor/vc64web/` and kept apart from the page in an `<iframe>`.
   [ADR-1007](../decisions/1007-the-web-version-embeds-vc64web-vendored-at-a-pinned-commit.md).
-- **D8.** The web version boots the MEGA65 project's Open ROMs, which run the assembly version; the BASIC version and
-  the disk need Commodore's ROMs, which only the visitor supplies.
-  [ADR-1008](../decisions/1008-open-roms-boot-the-web-version-and-commodore-roms-come-from-the-visitor.md).
+- **D8.** The web version's page offers ROM profiles, each naming a ROM for the emulator's KERNAL, BASIC, character set
+  and 1541 slots. The built-in profiles hold only ROMs the site may serve, vendored with their licences: Free: MEGA65
+  Open ROMs, the default, plays the assembly version, and Your own ROMs holds none. The visitor can replace any slot
+  with a file of their own, kept in the browser for that profile; the page then offers each program whose slots are
+  filled, and warns when only one of KERNAL and BASIC is replaced.
+  [ADR-1008](../decisions/1008-open-roms-boot-the-web-version-and-commodore-roms-come-from-the-visitor.md), amended by
+  [ADR-1015](../decisions/1015-the-web-versions-page-offers-rom-profiles-and-any-slot-takes-the-visitors-own-rom.md).
 - **D9.** GitHub Pages serves each version folder at `/<folder>/` and the newest at the root of the custom domain
   the repository's Pages settings name, rebuilt from the newest release's commit by a workflow of its own at each
   release. [ADR-1009](../decisions/1009-github-pages-serves-every-version-folder-rebuilt-at-each-release.md),

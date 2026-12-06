@@ -1,6 +1,6 @@
 # 1011. The site's vc64web page stays on the site, and the game's page takes the visitor's ROMs
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1015)
 - **Date:** 2026-12-05
 - **Deciders:** Marcin Polewski
 - **Amends:** 1007, 1008
