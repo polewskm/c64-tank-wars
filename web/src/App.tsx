@@ -24,6 +24,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import ncodeMark from '../../vendor/brand/logo/ncode/mark/ncode-mark-auto.svg';
 import drivePhoto from '../../vendor/imagery/commodore-1541.jpg';
 import computerPhoto from '../../vendor/imagery/commodore-64.jpg';
+import { combineSticks, createJoystickLink, type PadState, RELEASED, type Stick, stickFromGamepads } from './controls';
 import {
   DISK_START,
   emulatorUrl,
@@ -39,28 +40,37 @@ import {
   romProblems,
 } from './play';
 import { C64_FONT } from './theme';
+import { TouchControls } from './TouchControls';
 
 export type AppProps = {
   config: PageConfig;
   // The browser's localStorage, or null where the browser refuses it.
   storage: Pick<Storage, 'getItem'> | null;
   fetchBytes: (url: string) => Promise<Uint8Array>;
+  // Whether the screen is a touch screen, which gets the on-screen joystick and Fire button.
+  touch?: boolean;
+  // The browser's gamepads, as navigator.getGamepads() reads them.
+  gamepads?: () => readonly (PadState | null)[];
 };
+
+const noGamepads = () => [];
 
 type Running = { id: number; program: Program; message: LoadMessage; src: string };
 
 const Screen = styled('iframe')({
+  gridArea: 'screen',
+  justifySelf: 'center',
   display: 'block',
-  width: '100%',
+  width: 'min(100%, calc((100dvh - 16px) * 320 / 212))',
   aspectRatio: '320 / 212',
   border: 0,
   backgroundColor: '#000',
 });
 
 const CONTROLS = [
-  ['Barrel left / right', 'Cursor left / right'],
-  ['More / less power', 'Cursor up / down'],
-  ['Fire, and play again after a win', 'RETURN or SPACE'],
+  ['Barrel left / right', 'Cursor left / right', 'Left stick or d-pad left / right', 'Left / Right'],
+  ['More / less power', 'Cursor up / down', 'Left stick or d-pad up / down', 'Up / Down'],
+  ['Fire, and play again after a win', 'RETURN or SPACE', 'A, B, X, Y, a shoulder button or a trigger', 'Fire'],
 ];
 
 function messageOf(error: unknown): string {
@@ -68,7 +78,7 @@ function messageOf(error: unknown): string {
 }
 
 // The web version's page: the programs to pick, the emulator, the visitor's ROMs, the controls and the licences.
-export function App({ config, storage, fetchBytes }: AppProps) {
+export function App({ config, storage, fetchBytes, touch = false, gamepads = noGamepads }: AppProps) {
   const [openRoms, setOpenRoms] = useState<Roms | null>(null);
   const [commodore, setCommodore] = useState(false);
   const [running, setRunning] = useState<Running | null>(null);
@@ -76,6 +86,24 @@ export function App({ config, storage, fetchBytes }: AppProps) {
   const [picked, setPicked] = useState<Partial<Record<RomKey, File>>>({});
   const frame = useRef<HTMLIFrameElement>(null);
   const runs = useRef(0);
+  const link = useRef<((stick: Stick) => void) | null>(null);
+  const touchStick = useRef<Stick>(RELEASED);
+
+  // Sends the joystick the gamepads and the touch controls make together to the emulator, once it plays.
+  const steer = useCallback(() => {
+    link.current?.(combineSticks(stickFromGamepads(gamepads()), touchStick.current));
+  }, [gamepads]);
+
+  // Reads the gamepads once a frame.
+  useEffect(() => {
+    let id = 0;
+    const tick = () => {
+      steer();
+      id = window.requestAnimationFrame(tick);
+    };
+    id = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(id);
+  }, [steer]);
 
   // Puts a new emulator on the page for the program; the effect below hands it the program once it answers.
   const play = useCallback(
@@ -147,6 +175,7 @@ export function App({ config, storage, fetchBytes }: AppProps) {
       if (running.program.file.endsWith('.d64')) {
         emulator.postMessage({ cmd: 'script', script: DISK_START }, origin);
       }
+      link.current = createJoystickLink((script) => emulator.postMessage({ cmd: 'script', script }, origin));
       frame.current?.focus();
       setStatus(`${running.program.label}: playing. Click the screen if your keys don't reach it.`);
     };
@@ -154,6 +183,7 @@ export function App({ config, storage, fetchBytes }: AppProps) {
     return () => {
       window.clearInterval(poll);
       window.removeEventListener('message', onMessage);
+      link.current = null;
     };
   }, [running]);
 
@@ -247,7 +277,30 @@ export function App({ config, storage, fetchBytes }: AppProps) {
         <Typography role="status" sx={{ fontFamily: C64_FONT, minHeight: '1.5em' }}>
           {status}
         </Typography>
-        {running && <Screen key={running.id} ref={frame} title="C64 emulator" src={running.src} />}
+        {running && (
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 2,
+              alignItems: 'center',
+              gridTemplateAreas: touch ? '"screen screen" "stick fire"' : '"screen"',
+              gridTemplateColumns: touch ? '1fr 1fr' : 'minmax(0, 1fr)',
+              '@media (orientation: landscape)': touch
+                ? { gridTemplateAreas: '"stick screen fire"', gridTemplateColumns: 'auto minmax(0, 1fr) auto' }
+                : {},
+            }}
+          >
+            <Screen key={running.id} ref={frame} title="C64 emulator" src={running.src} />
+            {touch && (
+              <TouchControls
+                onChange={(stick) => {
+                  touchStick.current = stick;
+                  steer();
+                }}
+              />
+            )}
+          </Box>
+        )}
         {!commodore && (
           <Paper component="section" aria-labelledby="roms-title" sx={{ p: 2 }}>
             <Typography id="roms-title" variant="h2" sx={{ mb: 1 }}>
@@ -289,24 +342,32 @@ export function App({ config, storage, fetchBytes }: AppProps) {
             Controls
           </Typography>
           <Typography sx={{ mb: 1 }}>
-            Click the C64's screen, then play with your keyboard. The players take turns at the same keys.
+            Play with the keyboard once you have clicked the C64's screen, with a gamepad, or on a touch screen with the
+            joystick and Fire button by the screen. A gamepad counts once you press one of its buttons. The players take
+            turns at the same controls.
           </Typography>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Action</TableCell>
-                <TableCell>Keys</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {CONTROLS.map(([action, keys]) => (
-                <TableRow key={action}>
-                  <TableCell>{action}</TableCell>
-                  <TableCell>{keys}</TableCell>
+          <Box sx={{ overflowX: 'auto' }}>
+            <Table size="small" sx={{ '& .MuiTableCell-root': { px: 1 } }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Action</TableCell>
+                  <TableCell>Keys</TableCell>
+                  <TableCell>Gamepad</TableCell>
+                  <TableCell>Touch screen</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHead>
+              <TableBody>
+                {CONTROLS.map(([action, keys, gamepad, touchScreen]) => (
+                  <TableRow key={action}>
+                    <TableCell>{action}</TableCell>
+                    <TableCell>{keys}</TableCell>
+                    <TableCell>{gamepad}</TableCell>
+                    <TableCell>{touchScreen}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Box>
         </Paper>
       </Stack>
       <Box component="footer" aria-labelledby="about-title" sx={{ mt: 3 }}>

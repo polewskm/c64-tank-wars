@@ -3,7 +3,8 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { App } from './App';
+import { App, type AppProps } from './App';
+import type { PadState } from './controls';
 import { readPageConfig, STORED_ROMS, toBase64 } from './play';
 
 afterEach(cleanup);
@@ -35,6 +36,17 @@ function button(name: string): HTMLButtonElement {
 
 async function emulatorFrame(): Promise<HTMLIFrameElement> {
   return (await screen.findByTitle('C64 emulator')) as HTMLIFrameElement;
+}
+
+async function playing(props: Partial<AppProps> = {}) {
+  render(<App config={config} storage={null} fetchBytes={fakeFetch().fetchBytes} {...props} />);
+  const frame = await emulatorFrame();
+  const emulator = frame.contentWindow as Window;
+  const post = vi.spyOn(emulator, 'postMessage').mockImplementation(() => {});
+  act(() => {
+    window.dispatchEvent(new MessageEvent('message', { data: { msg: 'render_run_state' }, source: emulator }));
+  });
+  return post;
 }
 
 test('the page starts the assembly version on Open ROMs and asks for the ROMs the others need', async () => {
@@ -104,4 +116,51 @@ test('ROM files of the wrong size start nothing and say what is wrong', async ()
     ),
   );
   expect(button('BASIC version').disabled).toBe(true);
+});
+
+test('on a touch screen, the joystick and Fire button steer port 2 while held', async () => {
+  const post = await playing({ touch: true });
+  const script = (text: string) => [{ cmd: 'script', script: text }, window.location.origin];
+  fireEvent.pointerDown(button('Left'));
+  expect(post.mock.lastCall).toEqual(script('await action("j2left1");'));
+  fireEvent.pointerUp(button('Left'));
+  expect(post.mock.lastCall).toEqual(script('await action("j2left0");'));
+  fireEvent.pointerDown(button('Fire'));
+  expect(post.mock.lastCall).toEqual(script('await action("j2fire1");'));
+  fireEvent.pointerCancel(button('Fire'));
+  expect(post.mock.lastCall).toEqual(script('await action("j2fire0");'));
+});
+
+test('without a touch screen, the page shows no joystick', async () => {
+  await playing();
+  expect(screen.queryByRole('group', { name: 'Joystick' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Fire' })).toBeNull();
+});
+
+test('a gamepad steers port 2 once the emulator plays', async () => {
+  let pads: PadState[] = [];
+  const post = await playing({ gamepads: () => pads });
+  pads = [{ axes: [0, -1], buttons: [{ pressed: true }] }];
+  await waitFor(() =>
+    expect(post).toHaveBeenLastCalledWith(
+      { cmd: 'script', script: 'await action("j2up1");await action("j2fire1");' },
+      window.location.origin,
+    ),
+  );
+  pads = [];
+  await waitFor(() =>
+    expect(post).toHaveBeenLastCalledWith(
+      { cmd: 'script', script: 'await action("j2up0");await action("j2fire0");' },
+      window.location.origin,
+    ),
+  );
+});
+
+test('the controls list names the keys, the gamepad and the touch controls', async () => {
+  render(<App config={config} storage={null} fetchBytes={fakeFetch().fetchBytes} />);
+  await emulatorFrame();
+  expect(screen.getByRole('columnheader', { name: 'Gamepad' })).toBeTruthy();
+  expect(screen.getByRole('columnheader', { name: 'Touch screen' })).toBeTruthy();
+  expect(screen.getByRole('cell', { name: 'A, B, X, Y, a shoulder button or a trigger' })).toBeTruthy();
+  expect(screen.getByRole('cell', { name: 'Left stick or d-pad up / down' })).toBeTruthy();
 });

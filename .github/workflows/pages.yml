@@ -72,7 +72,7 @@ jobs:
               Where-Object { $_ -match '^v\d' } | Select-Object -First 1
             if (-not $tag) {
               # A merge with no Release: line, such as a docs-only one, tags nothing.
-              Write-Output "No version tag points at $env:HEAD_SHA: the run released nothing."
+              Write-Output "No version tag points at ${env:HEAD_SHA}: the run released nothing."
               return
             }
           }
