@@ -337,7 +337,7 @@ and 7 only when a new `LISTEN` or `TALK` begins; `open`, `LOAD` and `SAVE` set t
 - **`RDTIM`** `$FFDE`: with interrupts off, A = `$A2`, X = `$A1`, Y = `$A0`. **`SETTIM`** `$FFDB`: the other way.
   Both return with interrupts on.
 - **`stop_default`**, behind `$F6ED`, `($0328)` and `STOP` `$FFE1`: A = `$91`. When it is `$7F`: `clrchn`, `$C6` =
-  0, and return with the zero flag set. Otherwise return with it clear.
+  0, and return with the zero flag and the carry set. Otherwise return with the zero flag clear.
 
 ## The Jump Table
 

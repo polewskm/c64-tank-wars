@@ -110,7 +110,9 @@ carry on return: set, with A not 0, is `ERROR` with X = A; set with A 0 is the s
 - **`RND(0)`** takes its seed from `CQHTIM`: the CIA's timer and clock.
 - **`TI`, `TI$`, `ST`** read the KERNAL's clock and status, through `CQTIMR` and `CQSTAT`.
 - **`CLR`, `NEW` and `RUN`** close every file with `CLALL` (`$FFE7`), as Microsoft's code does through `CQCALL`.
-- **The STOP key** is `$FFE1`, as in Microsoft's code.
+- **The STOP key:** `ISCNTC` is a routine of its own, placed right before `STOP`: `jsr $FFE1`, then on into `STOP`
+  with the KERNAL's flags, zero and carry both set while the key is down. The PET's KERNAL jumped into BASIC
+  itself; the C64's only reports.
 - **The `PRINT` of control-O**, Microsoft's switch that mutes output, is gone with `CNTWFL`.
 
 Tokens are `$80` (`END`) to `$CB` (`GO`), and `$FF` for π, as the source's Commodore configuration has them:
