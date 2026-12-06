@@ -12,6 +12,9 @@ attestation, and checks them
   `./build/test.ps1` runs it.
 - Take another release: `node vendor/brand/vendoring/vendor-brand.mjs --update <version> --lock
   vendor/brand/brand.lock.json`, which needs the GitHub CLI, signed in.
+- Updates: the weekly vendor-updates workflow (`.github/workflows/vendor-updates.yml`) compares the release the lock
+  pins with NCodeGroup/brand's newest release at least three days old, and keeps one issue, labeled `vendor-update`,
+  open while that release is newer; `node tools/vendor-updates.mjs check` makes the same comparison.
 
 Never edit a file here by hand except this README: a changed byte fails the check.
 
