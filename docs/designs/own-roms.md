@@ -97,6 +97,11 @@ The set is named Tank Wars ROMs. BASIC's banner reads `**** TANK WARS BASIC V2 *
 three programs. `tools/site-build.mjs` copies the four ROMs from `artifacts/roms/` to the site's `tank-wars-roms/`
 with the project's licence and `roms/NOTICE.md`. Free: MEGA65 Open ROMs and Your own ROMs stay.
 
+The page keeps the chosen profile under `tankwars.rom-profile`, and stores the default there on a first visit, so a
+visitor from before this default holds `open-roms` without having chosen it. The page therefore also keeps the
+default it last met, under `tankwars.rom-default`. On a visit where that isn't the current default, a kept
+`open-roms` with none of its slots replaced becomes the current default, once; every other kept choice stays.
+
 The page starts the disk by typing `LOAD"*",8`, waiting until BASIC's end-of-program pointer at `$2D/$2E` moves,
 and typing `RUN`. It reads the emulated machine's memory, so the start doesn't depend on how a drive's ROM times
 the bus: vc64web's own wait counts two busy periods on the bus, which a drive ROM written here needn't show.
@@ -171,7 +176,9 @@ glyph is drawn here. "Commodore 64" names only the machine the ROMs are for.
 - **D5.** The ROMs are tested on a machine of the project's own in Node.js, and tried on the real emulator by a
   script. Options: test only in a browser; vendor an emulator for tests. A small machine keeps the tests in
   `./build/test.ps1`, fast and without a browser.
-- **D6.** Tank Wars ROMs are the default profile; the Open ROMs stay as a profile. A visitor's kept choice stays.
+- **D6.** Tank Wars ROMs are the default profile; the Open ROMs stay as a profile. A visitor's chosen profile stays,
+  and one who only ever had the earlier default, with no slot replaced, moves to the new one once. Options: leave
+  every kept value alone, which would hide the new default from everyone who has visited.
 - **D7.** The first drive ROM reads only. The game loads and never saves; writing comes in phase 4.
 - **D8.** The sources live in `roms/`, the built ROMs in `artifacts/roms/`, and on the site in `tank-wars-roms/`.
 
