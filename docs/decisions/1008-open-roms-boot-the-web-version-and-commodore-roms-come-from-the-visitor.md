@@ -1,6 +1,6 @@
 # 1008. Open ROMs boot the web version, and Commodore's ROMs come from the visitor
 
-- **Status:** Accepted (amended by 1011)
+- **Status:** Accepted (amended by 1011, 1015)
 - **Date:** 2026-12-05
 - **Deciders:** Marcin Polewski
 
