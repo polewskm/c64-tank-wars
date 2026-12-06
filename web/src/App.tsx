@@ -3,18 +3,21 @@
 
 import {
   Box,
-  Button,
   Container,
+  FormControl,
+  FormControlLabel,
+  FormLabel,
   GlobalStyles,
   Link,
   Paper,
+  Radio,
+  RadioGroup,
   Stack,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableRow,
-  TextField,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
@@ -28,24 +31,29 @@ import { combineSticks, createJoystickLink, type PadState, RELEASED, type Stick,
 import {
   DISK_START,
   emulatorUrl,
-  hasCommodoreRoms,
   type LoadMessage,
   loadMessage,
-  OPEN_ROMS,
   type PageConfig,
   type Program,
   ROM_FILES,
-  type RomKey,
   type Roms,
-  romProblems,
 } from './play';
+import {
+  loadRomChoice,
+  type OwnRoms,
+  offeredPrograms,
+  profileById,
+  ROM_PROFILES,
+  type RomStorage,
+  saveProfileId,
+} from './roms';
 import { C64_FONT } from './theme';
 import { TouchControls } from './TouchControls';
 
 export type AppProps = {
   config: PageConfig;
   // The browser's localStorage, or null where the browser refuses it.
-  storage: Pick<Storage, 'getItem'> | null;
+  storage: RomStorage | null;
   fetchBytes: (url: string) => Promise<Uint8Array>;
   // Whether the screen is a touch screen, which gets the on-screen joystick and Fire button.
   touch?: boolean;
@@ -77,15 +85,32 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-// The web version's page: the programs to pick, the emulator, the visitor's ROMs, the controls and the licences.
+// The bytes of the visitor's files, which replace the profile's ROMs.
+function bytesOf(own: OwnRoms): Roms {
+  const roms: Roms = {};
+  for (const { key } of ROM_FILES) {
+    const rom = own[key];
+    if (rom) {
+      roms[key] = rom.bytes;
+    }
+  }
+  return roms;
+}
+
+const NO_OWN_ROMS: OwnRoms = {};
+
+// The web version's page: the programs to pick, the emulator, the ROM profiles, the controls and the licences.
 export function App({ config, storage, fetchBytes, touch = false, gamepads = noGamepads }: AppProps) {
-  const [openRoms, setOpenRoms] = useState<Roms | null>(null);
-  const [commodore, setCommodore] = useState(false);
+  const [choice] = useState(() => loadRomChoice(storage));
+  const [profileId, setProfileId] = useState(choice.profileId);
+  const [own] = useState<Record<string, OwnRoms>>(choice.own);
+  const [builtIn, setBuiltIn] = useState<{ id: string; roms: Roms } | null>(null);
   const [running, setRunning] = useState<Running | null>(null);
   const [playingId, setPlayingId] = useState<number | null>(null);
   const [screenTop, setScreenTop] = useState<number | null>(null);
   const [status, setStatus] = useState('');
-  const [picked, setPicked] = useState<Partial<Record<RomKey, File>>>({});
+  // The path of the program the visitor picked last.
+  const wanted = useRef<string | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const playArea = useRef<HTMLDivElement>(null);
   const runs = useRef(0);
@@ -124,28 +149,24 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
     [config.shared, fetchBytes],
   );
 
-  // Fetches Open ROMs, finds out whether the visitor's own ROMs are stored, and starts the first program.
+  const profile = profileById(profileId);
+  const ownRoms = own[profileId] ?? NO_OWN_ROMS;
+  const ownSlots = ROM_FILES.map(({ key }) => key).filter((key) => ownRoms[key] !== undefined);
+  const offered = builtIn?.id === profileId ? offeredPrograms(profile, ownSlots, config.programs) : [];
+
+  // Fetches the profile's own ROMs.
   useEffect(() => {
     let cancelled = false;
     const start = async () => {
       const roms: Roms = {};
-      for (const [key, name] of Object.entries(OPEN_ROMS)) {
-        roms[key as RomKey] = await fetchBytes(`${config.shared}open-roms/${name}`);
+      for (const { key } of ROM_FILES) {
+        const path = profile.roms[key];
+        if (path !== undefined) {
+          roms[key] = await fetchBytes(`${config.shared}${path}`);
+        }
       }
-      let stored = false;
-      try {
-        stored = storage !== null && roms.basic_rom !== undefined && hasCommodoreRoms(storage, roms.basic_rom);
-      } catch {
-        stored = false;
-      }
-      if (cancelled) {
-        return;
-      }
-      setOpenRoms(roms);
-      setCommodore(stored);
-      const first = config.programs[0];
-      if (first) {
-        await play(first, stored ? {} : roms);
+      if (!cancelled) {
+        setBuiltIn({ id: profile.id, roms });
       }
     };
     start().catch((error: unknown) => {
@@ -156,7 +177,26 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
     return () => {
       cancelled = true;
     };
-  }, [config, fetchBytes, storage, play]);
+  }, [profile, config.shared, fetchBytes]);
+
+  // Starts the program the visitor picked last, or else the first one offered, whenever the profile, its ROMs or the
+  // visitor's files change; with none offered, removes the emulator.
+  useEffect(() => {
+    if (builtIn?.id !== profileId) {
+      return;
+    }
+    const current = profileById(profileId);
+    const mine = own[profileId] ?? NO_OWN_ROMS;
+    const slots = ROM_FILES.map(({ key }) => key).filter((key) => mine[key] !== undefined);
+    const programs = offeredPrograms(current, slots, config.programs);
+    const program = programs.find((p) => p.path === wanted.current) ?? programs[0];
+    if (program) {
+      void play(program, { ...builtIn.roms, ...bytesOf(mine) });
+    } else {
+      setRunning(null);
+      setStatus(`${current.name}: pick a ROM file for each slot below to play.`);
+    }
+  }, [builtIn, profileId, own, config.programs, play]);
 
   // vc64web's start sequence: poll the frame until it answers render_run_state, then hand it the ROMs and the program,
   // and for the disk a script that types LOAD"*",8 and RUN.
@@ -225,45 +265,19 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
   }, [touch, running]);
 
   const pick = (program: Program) => {
-    if (openRoms) {
-      void play(program, commodore ? {} : openRoms);
+    if (builtIn?.id === profileId) {
+      wanted.current = program.path;
+      void play(program, { ...builtIn.roms, ...bytesOf(ownRoms) });
     }
   };
 
-  const pickRom = (key: RomKey, file: File | undefined) => {
-    setPicked((current) => {
-      const next = { ...current };
-      if (file) {
-        next[key] = file;
-      } else {
-        delete next[key];
-      }
-      return next;
-    });
+  const chooseProfile = (id: string) => {
+    setProfileId(id);
+    saveProfileId(storage, id);
   };
 
   // A file on the site, from this page.
   const at = (path: string) => `${config.shared}${path}`;
-
-  const applyRoms = async () => {
-    const roms: Roms = {};
-    for (const { key } of ROM_FILES) {
-      const file = picked[key];
-      if (file) {
-        roms[key] = new Uint8Array(await file.arrayBuffer());
-      }
-    }
-    const problems = romProblems(roms);
-    if (problems.length > 0) {
-      setStatus(problems.join(' '));
-      return;
-    }
-    setCommodore(true);
-    const program = config.programs.find((p) => p.roms === 'commodore');
-    if (program) {
-      await play(program, roms);
-    }
-  };
 
   return (
     <Container maxWidth="md" sx={{ py: 3 }}>
@@ -305,7 +319,7 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
               <ToggleButton
                 key={program.path}
                 value={program.path}
-                disabled={!openRoms || (program.roms === 'commodore' && !commodore)}
+                disabled={!offered.some((p) => p.path === program.path)}
                 onClick={() => pick(program)}
               >
                 {program.label}
@@ -342,42 +356,38 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
             )}
           </Box>
         )}
-        {!commodore && (
-          <Paper component="section" aria-labelledby="roms-title" sx={{ p: 2 }}>
-            <Typography id="roms-title" variant="h2" sx={{ mb: 1 }}>
-              Your ROMs, for the BASIC version and the disk
-            </Typography>
-            <Box
-              component="img"
-              src={drivePhoto}
-              alt="A Commodore 1541 floppy disk drive"
-              width={960}
-              height={700}
-              loading="lazy"
-              sx={{ float: { sm: 'right' }, width: { xs: '100%', sm: 200 }, height: 'auto', ml: { sm: 2 }, mb: 1 }}
-            />
-            <Typography sx={{ mb: 2 }}>
-              The assembly version runs on the MEGA65 project's free Open ROMs. The BASIC version needs Commodore's
-              BASIC, and the disk Commodore's 1541 drive, whose ROMs this site may not share. Pick your own four ROM
-              files: the emulator keeps them in this browser, and they never leave it.
-            </Typography>
-            <Stack spacing={2} sx={{ mb: 2 }}>
-              {ROM_FILES.map(({ key, field }) => (
-                <TextField
-                  key={key}
-                  type="file"
-                  name={key}
-                  label={field}
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  onChange={(event) => pickRom(key, (event.target as HTMLInputElement).files?.[0])}
-                />
+        <Paper component="section" aria-labelledby="roms-title" sx={{ p: 2 }}>
+          <Typography id="roms-title" variant="h2" sx={{ mb: 1 }}>
+            ROMs
+          </Typography>
+          <Box
+            component="img"
+            src={drivePhoto}
+            alt="A Commodore 1541 floppy disk drive"
+            width={960}
+            height={700}
+            loading="lazy"
+            sx={{ float: { sm: 'right' }, width: { xs: '100%', sm: 200 }, height: 'auto', ml: { sm: 2 }, mb: 1 }}
+          />
+          <Typography sx={{ mb: 2 }}>
+            A ROM profile names a ROM for each of the emulator's four slots: KERNAL, BASIC, character set and 1541
+            drive. Replace any slot with a file of your own: this browser keeps it for that profile, and the page hands
+            it only to the emulator.
+          </Typography>
+          <FormControl sx={{ mb: 2 }}>
+            <FormLabel id="profile-label">ROM profile</FormLabel>
+            <RadioGroup aria-labelledby="profile-label" value={profileId} onChange={(_, id) => chooseProfile(id)}>
+              {ROM_PROFILES.map((p) => (
+                <FormControlLabel key={p.id} value={p.id} control={<Radio />} label={p.name} />
               ))}
-            </Stack>
-            <Button variant="contained" onClick={() => void applyRoms()} sx={{ clear: 'both' }}>
-              Use these ROMs
-            </Button>
-          </Paper>
-        )}
+            </RadioGroup>
+          </FormControl>
+          <Typography>
+            {offered.length > 0
+              ? `Plays: ${offered.map((p) => p.label).join(', ')}.`
+              : 'Plays nothing until its slots are filled.'}
+          </Typography>
+        </Paper>
         <Paper component="section" aria-labelledby="controls-title" sx={{ p: 2 }}>
           <Typography id="controls-title" variant="h2" sx={{ mb: 1 }}>
             Controls

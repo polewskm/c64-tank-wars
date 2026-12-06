@@ -5,7 +5,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, expect, test, vi } from 'vitest';
 import { App, type AppProps } from './App';
 import type { PadState } from './controls';
-import { readPageConfig, STORED_ROMS, toBase64 } from './play';
+import { readPageConfig, toBase64 } from './play';
+import type { RomStorage } from './roms';
 
 const scrollIntoView = vi.fn();
 // jsdom lays nothing out and has no scrollIntoView, so the tests record each call.
@@ -35,8 +36,18 @@ function fakeFetch() {
   return { urls, fetchBytes };
 }
 
-function storageWith(entries: Record<string, string>): Pick<Storage, 'getItem'> {
-  return { getItem: (key) => entries[key] ?? null };
+function memoryStorage(entries: Record<string, string> = {}) {
+  const map = new Map(Object.entries(entries));
+  const storage: RomStorage = {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      map.set(key, value);
+    },
+    removeItem: (key) => {
+      map.delete(key);
+    },
+  };
+  return { map, storage };
 }
 
 // A matchMedia that records each query and its `change` listeners, which a test calls to turn the phone.
@@ -93,7 +104,8 @@ test('the page starts the assembly version on Open ROMs and asks for the ROMs th
   expect(button('Assembly version').disabled).toBe(false);
   expect(button('BASIC version').disabled).toBe(true);
   expect(button('Disk').disabled).toBe(true);
-  expect(screen.getByRole('heading', { name: 'Your ROMs, for the BASIC version and the disk' })).toBeTruthy();
+  expect((screen.getByRole('radio', { name: 'Free: MEGA65 Open ROMs' }) as HTMLInputElement).checked).toBe(true);
+  await waitFor(() => expect(screen.getByText('Plays: Assembly version.')).toBeTruthy());
   expect(screen.getByRole('link', { name: 'MIT licence' }).getAttribute('href')).toBe('../LICENSE.txt');
   expect(screen.getByRole('link', { name: 'terms' }).getAttribute('href')).toBe('../brand/TRADEMARKS.md');
   expect(screen.getByRole('link', { name: 'their sources' }).getAttribute('href')).toBe('../imagery/README.md');
@@ -118,31 +130,31 @@ test('the page hands the emulator the ROMs and the program once it answers', asy
   );
 });
 
-test("with the visitor's ROMs stored, every program can start and the page hands no ROM", async () => {
-  const stored = Object.fromEntries(Object.values(STORED_ROMS).map((name) => [name, 'AAAA']));
-  stored[STORED_ROMS.basic_rom] = toBase64(new Uint8Array(8192).fill(2));
-  render(<App config={config} storage={storageWith(stored)} fetchBytes={fakeFetch().fetchBytes} />);
+test("choosing Your own ROMs offers nothing until the visitor's files fill the slots", async () => {
+  const { map, storage } = memoryStorage();
+  render(<App config={config} storage={storage} fetchBytes={fakeFetch().fetchBytes} />);
   await emulatorFrame();
-  expect(button('Disk').disabled).toBe(false);
-  expect(screen.queryByRole('heading', { name: 'Your ROMs, for the BASIC version and the disk' })).toBeNull();
-  fireEvent.click(button('Disk'));
-  await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Disk: starting…'));
-  const frame = await emulatorFrame();
-  expect(decodeURIComponent(frame.getAttribute('src') ?? '')).toContain('"dialog_on_disk":false');
+  fireEvent.click(screen.getByRole('radio', { name: 'Your own ROMs' }));
+  await waitFor(() =>
+    expect(screen.getByRole('status').textContent).toBe('Your own ROMs: pick a ROM file for each slot below to play.'),
+  );
+  expect(screen.queryByTitle('C64 emulator')).toBeNull();
+  expect(button('Assembly version').disabled).toBe(true);
+  expect(map.get('tankwars.rom-profile')).toBe('own');
 });
 
-test('ROM files of the wrong size start nothing and say what is wrong', async () => {
-  render(<App config={config} storage={null} fetchBytes={fakeFetch().fetchBytes} />);
-  await emulatorFrame();
-  const kernal = screen.getByLabelText('KERNAL (8192 bytes)');
-  fireEvent.change(kernal, { target: { files: [new File([new Uint8Array(100)], 'kernal.bin')] } });
-  fireEvent.click(button('Use these ROMs'));
-  await waitFor(() =>
-    expect(screen.getByRole('status').textContent).toBe(
-      'Your KERNAL ROM has 100 bytes, not 8192. Pick your BASIC ROM. Pick your character ROM. Pick your 1541 ROM.',
-    ),
-  );
-  expect(button('BASIC version').disabled).toBe(true);
+test('a replaced slot is kept for its profile on the next visit', async () => {
+  const basic = new Uint8Array(8192).fill(6);
+  const { storage } = memoryStorage({
+    'tankwars.rom-profile': 'open-roms',
+    'tankwars.rom.open-roms.basic_rom': JSON.stringify({ name: 'basic.bin', base64: toBase64(basic) }),
+  });
+  const post = await playing({ storage });
+  expect(post.mock.calls[0]?.[0]).toMatchObject({
+    basic_rom: basic,
+    kernal_rom: new Uint8Array(['../open-roms/kernal_generic.rom'.length]),
+  });
+  expect(button('BASIC version').disabled).toBe(false);
 });
 
 test('on a touch screen, the joystick and Fire button steer port 2 while held', async () => {
