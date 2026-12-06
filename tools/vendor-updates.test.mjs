@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SOURCES } from './vendor.mjs';
-import { WATCHED, issueBody, movedUpstreams, newestCommit, pinnedCommits, readyOn } from './vendor-updates.mjs';
+import { WATCHED, issueBody, movedUpstreams, newestCommit, pinnedCommits, readyOn, syncIssue } from './vendor-updates.mjs';
 
 // A fake gh: answers each call from answers, keyed by its first two arguments, such as 'issue list' (a string, or a
 // function of the args), records every call's args, and reads the file each --body-file names into bodies.
@@ -108,4 +108,63 @@ test('issueBody puts one bullet per moved upstream, in order', () => {
   assert.equal(bullets.length, 2);
   assert.match(bullets[0], /^- `vendor\/vc64web`/);
   assert.match(bullets[1], /^- `vendor\/open-roms`/);
+});
+
+const romsMoved = [{
+  folder: 'vendor/open-roms',
+  repository: 'MEGA65/open-roms',
+  pinned: 'c1'.repeat(20),
+  newest: 'd2'.repeat(20),
+  date: '2026-12-02T10:00:00Z',
+}];
+
+test('syncIssue opens an issue with its label and the type Task when none is open', () => {
+  const { gh, calls, bodies } = fakeGh({
+    'issue list': '[]',
+    'label list': '[]',
+    'issue create': 'https://github.com/o/r/issues/7\n',
+  });
+  assert.deepEqual(syncIssue('o/r', romsMoved, gh), { action: 'opened', number: 7 });
+  assert.deepEqual(calls.map((args) => `${args[0]} ${args[1]}`), ['issue list', 'label list', 'label create', 'issue create', 'api -X']);
+  assert.equal(bodies[0], issueBody(romsMoved));
+});
+
+test('syncIssue opens the issue even when GitHub refuses its type', (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const { gh, calls } = fakeGh({
+    'issue list': '[]',
+    'label list': '[{"name":"vendor-update"}]',
+    'issue create': 'https://github.com/o/r/issues/7\n',
+    'api -X': () => { throw new Error('Validation Failed'); },
+  });
+  assert.deepEqual(syncIssue('o/r', romsMoved, gh), { action: 'opened', number: 7 });
+  assert.deepEqual(calls.map((args) => `${args[0]} ${args[1]}`), ['issue list', 'label list', 'issue create', 'api -X']);
+  assert.equal(warn.mock.callCount(), 1);
+});
+
+test('syncIssue edits the oldest open issue when its text is out of date', () => {
+  const { gh, calls, bodies } = fakeGh({
+    'issue list': JSON.stringify([
+      { number: 9, title: 'Old', body: 'old' },
+      { number: 4, title: 'Old', body: 'old' },
+    ]),
+  });
+  assert.deepEqual(syncIssue('o/r', romsMoved, gh), { action: 'updated', number: 4 });
+  const edit = calls.find((args) => args[0] === 'issue' && args[1] === 'edit');
+  assert.equal(edit[2], '4');
+  assert.equal(bodies[0], issueBody(romsMoved));
+});
+
+test('syncIssue leaves an issue that already says the same alone', () => {
+  const { gh, calls } = fakeGh({
+    'issue list': JSON.stringify([{ number: 4, title: 'Update the vendored emulator and ROMs', body: issueBody(romsMoved) }]),
+  });
+  assert.deepEqual(syncIssue('o/r', romsMoved, gh), { action: 'unchanged', number: 4 });
+  assert.deepEqual(calls.map((args) => `${args[0]} ${args[1]}`), ['issue list']);
+});
+
+test('syncIssue refuses a repository that is not owner/repo', () => {
+  const { gh, calls } = fakeGh({});
+  assert.throws(() => syncIssue('not a repo', romsMoved, gh), /isn't a repository such as owner\/repo/);
+  assert.deepEqual(calls, []);
 });

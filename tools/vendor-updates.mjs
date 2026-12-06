@@ -4,6 +4,10 @@
 // Finds out whether the upstreams of the vendored emulator and ROMs have newer commits than the ones tools/vendor.mjs
 // pins (ADR-1007, ADR-1008). Dependabot reads no vendored copy, so a weekly workflow runs this check.
 
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { REPO } from './release-links.mjs';
 import { SOURCES } from './vendor.mjs';
 
 // The upstream repositories that are watched: the emulator's page and the ROMs.
@@ -84,4 +88,47 @@ export function issueBody(moved) {
       'current.',
   ];
   return `${lines.join('\n')}\n`;
+}
+
+// Opens the one vendor-update issue, or edits the oldest open one, while an upstream has moved. It returns the action
+// taken and the issue's number. gh(args) returns gh's stdout.
+export function syncIssue(repository, moved, gh) {
+  if (!REPO.test(repository)) {
+    throw new Error(`"${repository}" isn't a repository such as owner/repo`);
+  }
+  const R = ['--repo', repository];
+  const open = JSON.parse(gh(['issue', 'list', ...R, '--label', ISSUE_LABEL, '--state', 'open', '--json', 'number,title,body', '--limit', '100']))
+    .sort((a, b) => a.number - b.number);
+  const issue = open[0];
+  if (moved.length === 0) {
+    return { action: 'none', number: null };
+  }
+  const body = issueBody(moved);
+  if (issue !== undefined && issue.title === ISSUE_TITLE && (issue.body ?? '').replace(/\r\n/g, '\n').trimEnd() === body.trimEnd()) {
+    return { action: 'unchanged', number: issue.number };
+  }
+  const folder = mkdtempSync(join(tmpdir(), 'vendor-updates-'));
+  try {
+    const file = join(folder, 'issue.md');
+    writeFileSync(file, body);
+    if (issue !== undefined) {
+      gh(['issue', 'edit', String(issue.number), ...R, '--title', ISSUE_TITLE, '--body-file', file]);
+      return { action: 'updated', number: issue.number };
+    }
+    const labels = JSON.parse(gh(['label', 'list', ...R, '--search', ISSUE_LABEL, '--json', 'name', '--limit', '100']));
+    if (!labels.some((label) => label.name === ISSUE_LABEL)) {
+      gh(['label', 'create', ISSUE_LABEL, ...R, '--description', 'An upstream of a vendored folder has a newer commit', '--color', '1D76DB']);
+    }
+    const created = gh(['issue', 'create', ...R, '--title', ISSUE_TITLE, '--label', ISSUE_LABEL, '--body-file', file]);
+    const url = created.split('\n').map((line) => line.trim()).filter((line) => line !== '').at(-1);
+    const number = Number(url.slice(url.lastIndexOf('/') + 1));
+    try {
+      gh(['api', '-X', 'PATCH', `repos/${repository}/issues/${number}`, '-f', 'type=Task']);
+    } catch (error) {
+      console.warn(`Couldn't give #${number} the type Task (${error.message}); it is filed without a type.`);
+    }
+    return { action: 'opened', number };
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 }
