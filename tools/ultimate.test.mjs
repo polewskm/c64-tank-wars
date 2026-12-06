@@ -10,6 +10,27 @@ import { writeD64 } from './d64-write.mjs';
 import { buildKind, firstProgram, sendBuild, ultimateUrl } from './ultimate.mjs';
 
 const PRG = Uint8Array.of(1, 8, 0, 0, 0);
+const MENU = Uint8Array.of(1, 8, 9, 9, 9);
+const DISK = writeD64({
+  name: 'TANK WARS V1',
+  id: 'TW',
+  files: [
+    { name: 'MENU', data: MENU },
+    { name: 'TANK WARS', data: PRG },
+  ],
+});
+
+// What GET /v1/drives answers: drive A with the given state, and a drive B that is off.
+function drives(enabled, busId) {
+  const drive = { type: '1541', rom: '1541.rom', image_file: '', image_path: '' };
+  return {
+    drives: [
+      { a: { enabled, bus_id: busId, ...drive } },
+      { b: { enabled: false, bus_id: 9, ...drive } },
+    ],
+    errors: [],
+  };
+}
 
 // Runs against a fake Ultimate on 127.0.0.1: answers maps 'METHOD url' to [status, json], and every request lands in
 // requests as { method, url, headers, body }.
@@ -124,6 +145,43 @@ test("sendBuild refuses a password a header can't carry before any request", asy
       return true;
     });
     await assert.rejects(sendBuild({ host: base, name: 'game.crt', data: PRG }), /isn't a \.prg or a \.d64/);
+    assert.equal(requests.length, 0);
+  });
+});
+
+test('sendBuild mounts a .d64 on drive A and runs its first program', async () => {
+  const answers = { 'GET /v1/drives': [200, drives(true, 8)] };
+  await withUltimate(answers, async (base, requests) => {
+    const result = await sendBuild({ host: base, name: 'tankwars.d64', data: DISK, password: 'secret-word' });
+    assert.deepEqual(
+      requests.map((request) => `${request.method} ${request.url}`),
+      ['GET /v1/drives', 'POST /v1/drives/a:mount?type=d64', 'POST /v1/runners:run_prg']);
+    for (const request of requests) {
+      assert.equal(request.headers['x-password'], 'secret-word');
+    }
+    const mount = requests[1];
+    assert.ok(mount.headers['content-type'].startsWith('multipart/form-data; boundary='));
+    assert.ok(mount.body.toString('latin1').includes('name="file"; filename="tankwars.d64"'));
+    assert.ok(mount.body.includes(Buffer.from(DISK)));
+    assert.deepEqual(requests[2].body, Buffer.from(MENU));
+    assert.match(result, /started its first program, MENU/);
+  });
+});
+
+test('sendBuild stops before the mount when drive A is off or not device 8', async () => {
+  for (const [state, message] of [[drives(false, 8), /is off/], [drives(true, 9), /is device 9/]]) {
+    await withUltimate({ 'GET /v1/drives': [200, state] }, async (base, requests) => {
+      await assert.rejects(sendBuild({ host: base, name: 'tankwars.d64', data: DISK }), message);
+      assert.deepEqual(requests.map((request) => `${request.method} ${request.url}`), ['GET /v1/drives']);
+    });
+  }
+});
+
+test('sendBuild stops before any request when the disk holds no program', async () => {
+  const answers = { 'GET /v1/drives': [200, drives(true, 8)] };
+  await withUltimate(answers, async (base, requests) => {
+    const empty = writeD64({ name: 'EMPTY', id: 'TW', files: [] });
+    await assert.rejects(sendBuild({ host: base, name: 'empty.d64', data: empty }), /first file isn't a program/);
     assert.equal(requests.length, 0);
   });
 });

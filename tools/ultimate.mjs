@@ -14,6 +14,7 @@ import { readD64 } from './d64-write.mjs';
 export const HOST_VARIABLE = 'C64_ULTIMATE_HOST';
 export const PASSWORD_VARIABLE = 'C64_ULTIMATE_PASSWORD';
 export const TIMEOUT_MS = 30_000;
+const DISK_DEVICE = 8;
 
 // Turns a host, with or without http:// and a port, into the Ultimate's origin; no message repeats the host text.
 export function ultimateUrl(host) {
@@ -106,6 +107,28 @@ async function call(base, method, route, { password, body, headers = {}, timeout
   return answer;
 }
 
+// Checks that drive A is on and is the device the disk's menu loads from.
+async function checkDriveA(base, options) {
+  const answer = await call(base, 'GET', '/v1/drives', options);
+  const drive = (Array.isArray(answer.drives) ? answer.drives : []).find((entry) => entry && entry.a)?.a;
+  if (!drive) {
+    throw new Error(`The C64 Ultimate at ${base} has no drive A`);
+  }
+  if (drive.enabled !== true) {
+    throw new Error(`Drive A of the C64 Ultimate at ${base} is off: turn it on in the Ultimate's Drive A Settings`);
+  }
+  if (drive.bus_id !== DISK_DEVICE) {
+    throw new Error(
+      `Drive A of the C64 Ultimate at ${base} is device ${drive.bus_id}, ` +
+      `and the disk's menu loads from device ${DISK_DEVICE}: set its Drive Bus ID to ${DISK_DEVICE}`);
+  }
+}
+
+// The name a disk is uploaded under: its file name with anything but letters, digits, '.', '_' and '-' replaced.
+function uploadName(name) {
+  return basename(name).replace(/[^A-Za-z0-9._-]/g, '_');
+}
+
 // Sends a build to the Ultimate at host and starts it; returns a sentence saying what happened.
 export async function sendBuild({ host, name, data, password, timeoutMs = TIMEOUT_MS }) {
   const base = ultimateUrl(host);
@@ -120,4 +143,17 @@ export async function sendBuild({ host, name, data, password, timeoutMs = TIMEOU
     });
     return `Started ${basename(name)} on the C64 Ultimate at ${base}`;
   }
+  const program = firstProgram(data);
+  const options = { password, timeoutMs };
+  await checkDriveA(base, options);
+  const form = new FormData();
+  form.append('file', new Blob([data]), uploadName(name));
+  await call(base, 'POST', '/v1/drives/a:mount?type=d64', { ...options, body: form });
+  await call(base, 'POST', '/v1/runners:run_prg', {
+    ...options,
+    body: program.data,
+    headers: { 'content-type': 'application/octet-stream' },
+  });
+  return `Mounted ${basename(name)} on drive A of the C64 Ultimate at ${base} and started its first program, ${
+    program.name}`;
 }
