@@ -4,7 +4,7 @@
 // Serves artifacts/site/ on 127.0.0.1 to preview the web version: node tools/serve.mjs [port]
 
 import { createServer } from 'node:http';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { closeSync, existsSync, fstatSync, openSync, readFileSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -40,6 +40,26 @@ function replyText(res, status, text) {
   reply(res, status, { 'content-type': 'text/plain; charset=utf-8' }, text);
 }
 
+// Opens path once and reads what it is from that handle, so nothing can change between a check and the read:
+// { kind: 'file', body }, { kind: 'directory' } or { kind: 'none' }. Windows refuses to open a directory (EISDIR).
+function readPath(path) {
+  let fd;
+  try {
+    fd = openSync(path, 'r');
+  } catch (error) {
+    return { kind: error.code === 'EISDIR' ? 'directory' : 'none' };
+  }
+  try {
+    const stats = fstatSync(fd);
+    if (stats.isDirectory()) {
+      return { kind: 'directory' };
+    }
+    return stats.isFile() ? { kind: 'file', body: readFileSync(fd) } : { kind: 'none' };
+  } finally {
+    closeSync(fd);
+  }
+}
+
 export function createSiteServer(siteDir) {
   const base = resolve(siteDir);
   return createServer((req, res) => {
@@ -63,20 +83,21 @@ export function createSiteServer(siteDir) {
       replyText(res, 404, 'Not Found');
       return;
     }
-    if (existsSync(file) && statSync(file).isDirectory()) {
+    let found = readPath(file);
+    if (found.kind === 'directory') {
       if (!pathname.endsWith('/')) {
         reply(res, 301, { location: `${pathname}/` }, '');
         return;
       }
       file = join(file, 'index.html');
+      found = readPath(file);
     }
-    if (!existsSync(file) || !statSync(file).isFile()) {
+    if (found.kind !== 'file') {
       replyText(res, 404, 'Not Found');
       return;
     }
-    const body = readFileSync(file);
-    const headers = { 'content-type': contentType(file), 'content-length': body.length };
-    reply(res, 200, headers, req.method === 'HEAD' ? '' : body);
+    const headers = { 'content-type': contentType(file), 'content-length': found.body.length };
+    reply(res, 200, headers, req.method === 'HEAD' ? '' : found.body);
   });
 }
 
