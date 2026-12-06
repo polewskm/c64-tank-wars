@@ -76,7 +76,8 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   and `DOWNLOADS` in `tools/vendor.mjs`, where a pin moves together with the folder's `README.md`
   ([ADR-1007](docs/decisions/1007-the-web-version-embeds-vc64web-vendored-at-a-pinned-commit.md)), and the weekly
   vendor-updates workflow keeps a `vendor-update` issue open while vc64web's or the Open ROMs' upstream has moved.
-  `brand/` changes only through `vendor/brand/vendoring/vendor-brand.mjs --update <version>`, as
+  `brand/` changes only through `node vendor/brand/vendoring/vendor-brand.mjs --update <version> --lock
+  vendor/brand/brand.lock.json`, run from the repository root, as
   [vendor/brand/README.md](vendor/brand/README.md) shows. The site's `vc64web/index.html` differs from the vendored
   one only by `EMULATOR_PAGE_CHANGES` in `tools/site-build.mjs`: change the emulator's page there, never in
   `vendor/vc64web/` ([ADR-1011](docs/decisions/1011-the-sites-vc64web-page-stays-on-the-site-and-the-games-page-takes-the-visitors-roms.md)).
