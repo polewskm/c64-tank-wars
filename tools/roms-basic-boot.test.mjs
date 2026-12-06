@@ -22,10 +22,9 @@ for (const ntsc of [false, true]) {
     const m = booted({ ntsc });
     const screen = lines(m);
     assert.equal(screen[1], '      **** TANK WARS BASIC V2 ****');
-    // step 21
-    assert.ok([' 64K RAM SYSTEM  38911 BASIC BYTES FREE', ' 64K RAM SYSTEM   38911 BASIC BYTES FREE']
-      .includes(screen[3]), screen[3]);
+    assert.equal(screen[3], ' 64K RAM SYSTEM  38911 BASIC BYTES FREE');
     assert.equal(screen[5], 'READY.');
+    assert.deepEqual([screen[0], screen[2], screen[4]], ['', '', '']);
     const { ram } = m.c64;
     assert.equal(ram[0x2b] | (ram[0x2c] << 8), 0x0801);
     assert.equal(ram[0x0800], 0);

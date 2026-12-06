@@ -66,7 +66,6 @@ CQLOAD = 65493
 CQSAVE = 65496
 CQVERF = 65499
 CQSYS = 65502
-ISCNTC = 65505
 CZGETL = 65508 ;CALL POINT FOR "GET"
 CQCALL = 65511 ;CLOSE ALL CHANNELS
 ; C64: the jiffy clock sits in page zero at $A0.
@@ -1558,7 +1557,11 @@ GOODCH
         sta BUF,x
         inx
 
-        bne INLINC
+; C64: a line that passes BUFLEN characters is the STRING TOO LONG error, not a wrap to 0.
+        cpx #BUFLEN
+        bcc INLINC
+        ldx #ERRLS
+        jmp ERROR
 		;CYCLE ALWAYS.
 FININ1  jmp FININL ;GO TO FININL FAR, FAR AWAY.
 INCHR
@@ -2016,6 +2019,8 @@ ISCRTS  rts
 		;WAS IT A CONTROL-C??
 
 
+; C64: ISCNTC asks the KERNAL's STOP, which returns the zero and carry flags set while the key is down.
+ISCNTC  jsr $ffe1
 STOP    bcs STOPC ;MAKE [C] NONZERO AS A FLAG.
 END     clc
 STOPC   bne CONTRT ;RETURN IF NOT CONT-C OR
@@ -2393,14 +2398,17 @@ FININL  #LDAI 0
         #LDXYI BUF-1
 		;SETUP POINTER.
 
-        lda CHANNL ;NO CRDO IF NOT TERMINAL.
-        bne PRTRTS
+; C64: the screen has already moved down for the typed line, so no second new line follows it.
+        rts
 CRDO
 
 
 
 GOCR    #LDAI 13 ;X AND Y MUST BE PRESERVED.
         jsr OUTDO
+; C64: a 10 follows the 13 only on a channel of 128 or more; the screen does nothing with it.
+        bit CHANNL
+        bpl CRFIN
         #LDAI 10
         jsr OUTDO
 CRFIN
@@ -2753,7 +2761,7 @@ STXFOR  #STWD FORPNT ;INTO "FORPNT".
         jsr FNDFOR ;FIND THE MATCHING ENTRY IF ANY.
         beq HAVFOR
         #LDXI ERRNF ;"NEXT WITHOUT FOR".
-; C64: ERRNF is not 0, so the load of X no longer leaves the zero flag set: jump, not branch.
+; C64: ERRNF is not 0, so the load of X leaves the zero flag clear: a jump, where Microsoft's source branches.
 ERRGO5  jmp ERRGO4
 HAVFOR  txs ;SETUP STACK. CHOP FIRST.
         txa
@@ -5423,6 +5431,8 @@ LINPRT  #STWX FACHO
         sec ;NUMBER IS POSITIVE.
         jsr FLOATC
         jsr FOUT
+; C64: a line number prints with no space before it: skip the space FOUT puts before a positive number.
+        #LDWDI FBUFFR+1
 STROU2  jmp STROUT ;PRINT AND RETURN.
 
 FOUT    #LDYI 1

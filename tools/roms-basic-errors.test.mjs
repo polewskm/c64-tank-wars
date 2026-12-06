@@ -49,8 +49,8 @@ for (const ntsc of [false, true]) {
     const m = booted({ ntsc });
     m.type('10 PRINT 1/0\r');
     m.type('RUN\r');
-    const wanted = ['?DIVISION BY ZERO  ERROR IN 10', '?DIVISION BY ZERO  ERROR IN  10']; // step 21
-    const find = () => lines(m).findIndex((line) => wanted.includes(line));
+    const wanted = '?DIVISION BY ZERO  ERROR IN 10';
+    const find = () => lines(m).indexOf(wanted);
     m.runUntil(() => find() >= 0 && lines(m)[find() + 1] === 'READY.', 3000000);
     const at = find();
     assert.ok(at >= 0, m.screenText());

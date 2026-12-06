@@ -110,9 +110,10 @@ banner_head
         .byte 13, 13
         .text " 64K RAM SYSTEM  "
         .byte 0
+; The memory line is 39 characters: its 13 ends the row, and READY's own 13 leaves the next row blank.
 banner_tail
         .text " BASIC BYTES FREE"
-        .byte 0
+        .byte 13, 0
 
 ; The warm start: the channels go back to the screen and the keyboard, and BASIC is ready again.
 basic_warm
