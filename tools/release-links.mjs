@@ -16,8 +16,8 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const DEFINITION = /^( {0,3}\[(?!\^)(?:[^\]\\]|\\.)+\]:[ \t]*)(<[^>\r\n]*>|\S+)/;
 const INLINE = /(`+).*?\1|(!?)(\[(?:[^[\]\\`]|\\.|`[^`\r\n]*`)*\]\([ \t]*)(<[^>\r\n]*>|[^\s()<>]+)(?=[\s)])/g;
 const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
-const REPO = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
-const TAG = /^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
+export const REPO = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
+export const TAG = /^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 
 // A link's destination pinned to the tag, or the destination as it is when it isn't a path inside the repository.
 function pin(destination, web, tag, image) {

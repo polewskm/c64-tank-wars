@@ -1,0 +1,172 @@
+name: Publish the web version
+
+# Builds the web version's site and deploys it to GitHub Pages after each release, then links the release's notes to its
+# version folder's page (the project's ADR-1009 and ADR-1013). Every run builds the whole site with ./build/build.ps1
+# and ./build/test.ps1 from the newest version tag on the default branch, which holds each version folder's newest
+# release. Each folder is served at /<folder>/ and the newest at the root. The site's address comes from the Pages
+# deployment, at the root of the custom domain the repository's Pages settings name, so no file names it, and the
+# deployment carries no CNAME file. GitHub Pages answers every file with Access-Control-Allow-Origin: *, so a web
+# emulator on another site can load a version's .prg or .d64. It follows tag-release.yml's runs as release-files.yml
+# does, and acts only when the Tag and publish job succeeded (the template's ADR-0016). Only the deploy job has
+# pages: write and id-token: write, which no job of ci.yml may ask for (the template's ADR-0026). Run workflow
+# publishes the site again and links the notes of the release its tag names.
+
+on:
+  workflow_run:
+    workflows: [Tag and publish release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release whose notes get the link, such as v1.2.0; the site is built from the newest release
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One deployment at a time, and a run is never cancelled partway.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  find:
+    name: Find the release
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: pwsh
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+      newest: ${{ steps.newest.outputs.newest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find the tag
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:EVENT -eq 'workflow_dispatch') {
+            if ($env:INPUT_TAG -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "'$env:INPUT_TAG' isn't a version tag." }
+            $tag = $env:INPUT_TAG
+          } else {
+            $job = gh api "repos/$env:REPO/actions/runs/$env:RUN_ID/jobs" --jq '.jobs[] | select(.name == "Tag and publish") | .conclusion'
+            if ($job -ne 'success') {
+              Write-Output "The run published no release (Tag and publish: '$job')."
+              return
+            }
+            $tag = gh api "repos/$env:REPO/tags?per_page=100" --jq ".[] | select(.commit.sha == `"$env:HEAD_SHA`") | .name" |
+              Where-Object { $_ -match '^v\d' } | Select-Object -First 1
+            if (-not $tag) {
+              # A merge with no Release: line, such as a docs-only one, tags nothing.
+              Write-Output "No version tag points at $env:HEAD_SHA: the run released nothing."
+              return
+            }
+          }
+          gh release view $tag --repo $env:REPO --json tagName | Out-Null
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          Write-Output "Release $tag"
+      - name: Find the newest release
+        id: newest
+        if: steps.find.outputs.tag != ''
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $newest = git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD
+          if ($newest -notmatch '^v\d+\.\d+\.\d+$') { throw "'$newest' isn't a release's version tag." }
+          "newest=$newest" >> $env:GITHUB_OUTPUT
+          Write-Output "The site is built from $newest."
+
+  build:
+    name: Build the site
+    needs: find
+    if: needs.find.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.find.outputs.newest }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      # pnpm, at the version web/package.json's packageManager pins, for the web version's page, which
+      # ./build/build.ps1 installs from web/pnpm-lock.yaml and builds, and ./build/test.ps1 type-checks, lints and
+      # tests (ADR-1012). Node.js no longer bundles Corepack.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+          cache: true
+          cache_dependency_path: web/pnpm-lock.yaml
+      - name: Install 64tass
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq 64tass
+      - name: Build and test
+        run: |
+          ./build/build.ps1
+          ./build/test.ps1
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: artifacts/site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # Checks out the workflow's own commit, not the tag: an older release's tag may predate tools/release-web-link.mjs.
+  notes:
+    name: Link the notes to the web version
+    needs: [find, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Link the notes to the release's page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.find.outputs.tag }}
+          SITE: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node tools/release-web-link.mjs $env:REPO $env:TAG $env:SITE

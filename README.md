@@ -31,12 +31,16 @@ versions, and each program on its own as a `.prg`.
 - **From the disk, on any C64:** `LOAD"*",8` then `RUN` shows the menu; or `LOAD"TANK WARS",8,1` then `RUN` for the assembly version, `LOAD"TANK WARS BASIC",8`
   then `RUN` for BASIC (it takes a few seconds to draw its tanks).
 - **C64 Ultimate:** copy the `.d64` or a `.prg` to a USB stick and run it from the Ultimate's menu.
-- **Web emulators** that load a `.prg` or `.d64` from your computer run it too.
-- **In a browser:** `./build/build.ps1` also builds the web version into `artifacts/site/` (it needs pnpm, as
-  [CONTRIBUTING.md](CONTRIBUTING.md) says), and `node tools/serve.mjs` serves it at <http://127.0.0.1:8064/>, each version folder at its own path, such as
-  <http://127.0.0.1:8064/v1/>. The assembly version starts at once on the MEGA65 project's free Open ROMs; the
-  BASIC version and the disk start once you give the page your own Commodore KERNAL, BASIC, character and 1541
-  ROM files, which stay in your browser. Click the C64's screen and play with the keys below.
+- **Web emulators** that load a `.prg` or `.d64` from your computer run it too, and so do those that load one from an
+  address: the site serves each version's files beside its page, such as <https://c64.ncode.io/v1/tankwars.d64>, to a
+  page on any site.
+- **In a browser:** <https://c64.ncode.io/> plays the newest version, and each version folder has a page of its own,
+  such as <https://c64.ncode.io/v1/>, which each release's notes link. The assembly version starts at once on the MEGA65
+  project's free Open ROMs; the BASIC version and the disk start once you give the page your own Commodore KERNAL,
+  BASIC, character and 1541 ROM files, which stay in your browser. Click the C64's screen and play with the keys below.
+- **A local preview:** `./build/build.ps1` also builds the web version into `artifacts/site/` (it needs pnpm, as
+  [CONTRIBUTING.md](CONTRIBUTING.md) says), and `node tools/serve.mjs` serves it at <http://127.0.0.1:8064/>, each
+  version folder at its own path, such as <http://127.0.0.1:8064/v1/>.
 
 | Action | Joystick (either port) | Keyboard |
 | --- | --- | --- |
