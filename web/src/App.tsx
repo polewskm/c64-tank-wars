@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: MIT
 
 import {
+  Alert,
   Box,
+  Button,
+  Chip,
   Container,
   FormControl,
   FormControlLabel,
@@ -18,6 +21,7 @@ import {
   TableCell,
   TableHead,
   TableRow,
+  TextField,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
@@ -36,16 +40,20 @@ import {
   type PageConfig,
   type Program,
   ROM_FILES,
+  type RomKey,
   type Roms,
 } from './play';
 import {
   loadRomChoice,
   type OwnRoms,
   offeredPrograms,
+  pairWarning,
   profileById,
   ROM_PROFILES,
   type RomStorage,
   saveProfileId,
+  sizeProblem,
+  writeOwnRom,
 } from './roms';
 import { C64_FONT } from './theme';
 import { TouchControls } from './TouchControls';
@@ -99,11 +107,18 @@ function bytesOf(own: OwnRoms): Roms {
 
 const NO_OWN_ROMS: OwnRoms = {};
 
+// The part of a site path after its last slash.
+function fileName(path: string): string {
+  return path.slice(path.lastIndexOf('/') + 1);
+}
+
 // The web version's page: the programs to pick, the emulator, the ROM profiles, the controls and the licences.
 export function App({ config, storage, fetchBytes, touch = false, gamepads = noGamepads }: AppProps) {
   const [choice] = useState(() => loadRomChoice(storage));
   const [profileId, setProfileId] = useState(choice.profileId);
-  const [own] = useState<Record<string, OwnRoms>>(choice.own);
+  const [own, setOwn] = useState<Record<string, OwnRoms>>(choice.own);
+  // Whether the browser refused to keep the visitor's last file.
+  const [notKept, setNotKept] = useState(false);
   const [builtIn, setBuiltIn] = useState<{ id: string; roms: Roms } | null>(null);
   const [running, setRunning] = useState<Running | null>(null);
   const [playingId, setPlayingId] = useState<number | null>(null);
@@ -276,6 +291,28 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
     saveProfileId(storage, id);
   };
 
+  // Replaces a slot with the visitor's file, unless its size is wrong for the slot.
+  const replaceSlot = async (key: RomKey, file: File) => {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const problem = sizeProblem(key, bytes);
+    if (problem !== null) {
+      setStatus(problem);
+      return;
+    }
+    const rom = { name: file.name, bytes };
+    setNotKept(!writeOwnRom(storage, profileId, key, rom));
+    setOwn((current) => ({ ...current, [profileId]: { ...current[profileId], [key]: rom } }));
+  };
+
+  // Drops the visitor's file for a slot, which goes back to the profile's ROM.
+  const putBack = (key: RomKey) => {
+    writeOwnRom(storage, profileId, key, null);
+    setOwn((current) => {
+      const { [key]: _dropped, ...rest } = current[profileId] ?? NO_OWN_ROMS;
+      return { ...current, [profileId]: rest };
+    });
+  };
+
   // A file on the site, from this page.
   const at = (path: string) => `${config.shared}${path}`;
 
@@ -387,6 +424,57 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
               ? `Plays: ${offered.map((p) => p.label).join(', ')}.`
               : 'Plays nothing until its slots are filled.'}
           </Typography>
+          <Stack spacing={2} sx={{ mt: 2, clear: 'both' }}>
+            {ROM_FILES.map(({ key, label, field }) => {
+              const mine = ownRoms[key];
+              const path = profile.roms[key];
+              return (
+                <Box key={key} role="group" aria-label={`${label} slot`}>
+                  <Typography component="div" sx={{ mb: 1 }}>
+                    {field}: {mine ? `${mine.name}, your file` : path !== undefined ? fileName(path) : 'empty'}
+                    {mine && <Chip label="Replaced" size="small" color="primary" sx={{ ml: 1 }} />}
+                  </Typography>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                    <TextField
+                      type="file"
+                      name={key}
+                      label={field}
+                      size="small"
+                      slotProps={{ inputLabel: { shrink: true } }}
+                      onChange={(event) => {
+                        const input = event.target as HTMLInputElement;
+                        const file = input.files?.[0];
+                        input.value = '';
+                        if (file) {
+                          void replaceSlot(key, file);
+                        }
+                      }}
+                    />
+                    {mine && (
+                      <Button variant="outlined" size="small" onClick={() => putBack(key)}>
+                        {path !== undefined ? "Use the profile's ROM" : 'Remove your file'}
+                      </Button>
+                    )}
+                  </Stack>
+                </Box>
+              );
+            })}
+            {pairWarning(profile, ownSlots) && (
+              <Alert severity="warning">
+                Each set's BASIC calls into its own KERNAL, so with only one of the two replaced they may not work
+                together.
+              </Alert>
+            )}
+            {ownSlots.length > 0 && (
+              <Alert severity="info">
+                With a ROM of your own, the page offers each program whose slots are all filled, and how it runs depends
+                on your ROMs.
+              </Alert>
+            )}
+            {notKept && (
+              <Alert severity="warning">This browser didn't keep your file, so it plays only until you leave.</Alert>
+            )}
+          </Stack>
         </Paper>
         <Paper component="section" aria-labelledby="controls-title" sx={{ p: 2 }}>
           <Typography id="controls-title" variant="h2" sx={{ mb: 1 }}>
