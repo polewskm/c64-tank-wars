@@ -12,5 +12,8 @@ The free KERNAL, BASIC and character ROMs the web version starts with, from the 
 - **Source:** the same repository and commit.
 - **Checked:** `vendored.json` lists each file with its git blob hash. `node tools/vendor.mjs fetch` writes this
   folder, and `node tools/vendor.mjs check` checks it.
+- **Updates:** the weekly vendor-updates workflow (`.github/workflows/vendor-updates.yml`) compares this commit with
+  the newest commit of `MEGA65/open-roms` and keeps one issue, labeled `vendor-update`, open while they differ;
+  `node tools/vendor-updates.mjs check` makes the same comparison.
 
 No Commodore ROM is ever in this folder, the build or the site (ADR-1008).

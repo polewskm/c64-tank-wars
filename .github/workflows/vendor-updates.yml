@@ -1,0 +1,38 @@
+name: Vendor updates
+
+# Every Monday, compares the commits tools/vendor.mjs pins for vendor/vc64web and vendor/open-roms with the newest
+# commit of each upstream. Dependabot reads no vendored copy, so nothing else notices a newer upstream (ADR-1007,
+# ADR-1008). While a pin is behind, it keeps one open issue labeled vendor-update; once every pin is current, it closes
+# that issue. To run the comparison locally, without filing anything: node tools/vendor-updates.mjs check
+on:
+  schedule:
+    - cron: '30 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vendor-updates
+  cancel-in-progress: false
+
+jobs:
+  notice:
+    name: Vendor update notice
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Opens, edits and closes the vendor update issue; the only write the workflow needs.
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Open, update or close the vendor update issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/vendor-updates.mjs issue
