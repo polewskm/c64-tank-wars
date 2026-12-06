@@ -1,6 +1,6 @@
 # 1009. GitHub Pages serves every version folder, rebuilt at each release
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1013)
 - **Date:** 2026-12-05
 - **Deciders:** Marcin Polewski
 
