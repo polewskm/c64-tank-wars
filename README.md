@@ -64,6 +64,20 @@ folder's files too, such as <https://c64.ncode.io/v1/tankwars.d64>, <https://c64
 | Fire | fire button | RETURN or SPACE |
 
 Hit the other tank to win.
+
+### Where Each Way Was Tried
+
+| Where | How it was tried | Assembly version | BASIC version | The disk's menu |
+| --- | --- | --- | --- | --- |
+| VICE | PAL and NTSC, with the keys and a joystick in each port, when the menu was written ([#22](https://github.com/polewskm/c64-tank-wars/issues/22)); the programs haven't changed since v1.1.0 | Starts | Starts | Starts both |
+| The site, <https://c64.ncode.io/v1/> | v1.3.0, in a new headless Chrome 158 profile | Starts at once | Not tried: it needs your own Commodore ROMs | Not tried: it needs your own Commodore ROMs |
+| C64 Online | v1.3.0's files, picked with its Load Program button, in a new headless Chrome 158 profile | Starts | Starts | Starts both |
+| VirtualC64 Web | The links above, in a new headless Chrome 158 profile | Starts at once on Open ROMs | Stops with `?NOT IMPLEMENTED ERROR IN 30` on Open ROMs; not tried with Commodore ROMs | Asks for ROMs; not tried with Commodore ROMs |
+| C64 Ultimate | Not tried yet | – | – | – |
+
+A script drove Chrome through each browser's steps above, with the keys they name, and took a screenshot of the
+C64's screen after each.
+
 ## Iterations
 
 The game grows one playable iteration at a time, each a major version with its folder in [src/](src/README.md): a duel on flat ground first, then terrain, wind, the
