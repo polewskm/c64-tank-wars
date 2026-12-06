@@ -149,6 +149,12 @@ program picked. `node tools/vendor.mjs fetch` copies the vendored files from the
 `node vendor/brand/vendoring/vendor-brand.mjs --update` takes NCode Brand's from a release, and
 `node tools/serve.mjs` serves the site at `http://127.0.0.1:8064/`.
 
+`node tools/ultimate.mjs <file> [host]` sends a build to a C64 Ultimate through its firmware's REST API: a `.prg`
+runs with `POST /v1/runners:run_prg`, and a `.d64` is mounted on drive A, which must be on as device 8, with
+`POST /v1/drives/a:mount`, and its first program, the menu, runs with `POST /v1/runners:run_prg`. The host comes
+from the argument or `C64_ULTIMATE_HOST`, and the Ultimate's Network Password only from `C64_ULTIMATE_PASSWORD`,
+sent as the `X-Password` header.
+
 ## Security Analysis
 
 | Threat | Mitigation | What remains |
@@ -163,6 +169,7 @@ program picked. `node tools/vendor.mjs fetch` copies the vendored files from the
 | A photo differs from the one whose licence was read | `tools/vendor.mjs` refuses a download whose SHA-256 isn't its pin, and `./build/test.ps1` checks the files offline ([D12](#decisions)) | None |
 | A Commodore ROM ends up on the site | Only Open ROMs are vendored, and `./build/test.ps1` fails on any file on the site the build doesn't put there ([D8](#decisions)) | None |
 | The visitor's own ROMs leak | The page hands them only to the emulator, which keeps them in the browser's `localStorage`; nothing uploads them | Only the site's own pages, on its own origin, can read them |
+| The C64 Ultimate's Network Password leaks | `tools/ultimate.mjs` reads it only from `C64_ULTIMATE_PASSWORD`, never from an argument, so it stays out of shell history; it sends it only as the `X-Password` header and never prints it; the repository stores no host or password | The REST API is plain HTTP, so anyone on the same network can read the password on its way |
 
 The programs themselves run offline on an 8-bit computer and handle no data from anyone else; the web version's page
 handles only the ROM files a visitor picks.
