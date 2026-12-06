@@ -1,9 +1,11 @@
 name: Vendor updates
 
 # Every Monday, compares the commits tools/vendor.mjs pins for vendor/vc64web and vendor/open-roms with the newest
-# commit of each upstream. Dependabot reads no vendored copy, so nothing else notices a newer upstream (ADR-1007,
-# ADR-1008). While a pin is behind, it keeps one open issue labeled vendor-update; once every pin is current, it closes
-# that issue. To run the comparison locally, without filing anything: node tools/vendor-updates.mjs check
+# commit of each upstream, and the NCodeGroup/brand release vendor/brand/brand.lock.json pins with its newest release
+# at least three days old. Dependabot reads no vendored copy, so nothing else notices a newer upstream (ADR-1007,
+# ADR-1008, ADR-1012). While a folder is behind, it keeps one open issue labeled vendor-update; once every folder is
+# current, it closes that issue. To run the comparison locally, without filing anything:
+# node tools/vendor-updates.mjs check
 on:
   schedule:
     - cron: '30 7 * * 1'
