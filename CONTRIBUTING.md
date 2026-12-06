@@ -11,7 +11,7 @@ A GitHub Codespace or a dev container has Git and PowerShell 7: [.devcontainer/d
 - [pnpm](https://pnpm.io/) 10, for the web version's page in `web/`: `npm install -g pnpm@10.34.9` once, with the Node.js above. A pnpm 10 already on `PATH` runs the version `web/package.json`'s `packageManager` pins by itself. `./build/build.ps1` installs the page's packages from `web/pnpm-lock.yaml` with it.
 - The [GitHub CLI](https://cli.github.com/), signed in, only to update `vendor/brand/` with `node vendor/brand/vendoring/vendor-brand.mjs --update <version> --lock vendor/brand/brand.lock.json`.
 - [64tass](https://tass64.sourceforge.net/), the assembler: `apt install 64tass`, `brew install 64tass`, or the Windows binary from [its downloads](https://sourceforge.net/projects/tass64/files/binaries/); put it on `PATH` or set `TASS64` to its path.
-- To play what you build: [VICE](https://vice-emu.sourceforge.io/), such as `x64sc -autostart artifacts/tankwars.d64` (add `-ntsc` or `-pal`), or any emulator that loads a `.prg` or `.d64`.
+- To play what you build: [VICE](https://vice-emu.sourceforge.io/), such as `x64sc -autostart artifacts/v1/tankwars.d64` (add `-ntsc` or `-pal`), or any emulator that loads a `.prg` or `.d64`. `./build/build.ps1` writes each version folder's programs and disk to `artifacts/<folder>/`, such as `artifacts/v1/`.
 - On Windows, `git config --global core.longpaths true`, once: a plan's worktree under `.claude/worktrees/` can pass Windows' 260-character path limit.
 
 ## Set Up
