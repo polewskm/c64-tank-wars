@@ -130,3 +130,23 @@ test("NCode Brand's notices and the photos' credits are on the site", () => {
   }
   assert.equal(siteText('imagery/README.md'), vendorText('imagery/README.md'));
 });
+
+test("every built-in ROM profile's ROMs are vendored with their licence, and no other ROM is on the site", () => {
+  const { profiles } = JSON.parse(readFileSync(join(root, 'web', 'src', 'rom-profiles.json'), 'utf8'));
+  const named = new Set();
+  for (const profile of profiles) {
+    for (const path of Object.values(profile.roms)) {
+      named.add(path);
+      const folder = path.slice(0, path.indexOf('/'));
+      const { files } = JSON.parse(vendorText(`${folder}/vendored.json`));
+      assert.ok(path.slice(folder.length + 1) in files, `${path} is in vendor/${folder}/vendored.json`);
+      assert.ok('LICENSE' in files, `vendor/${folder}/vendored.json lists a LICENSE`);
+      const vendored = readFileSync(join(root, 'vendor', ...path.split('/')));
+      assert.ok(siteFile(path).equals(vendored), `${path} equals the vendored one`);
+      siteFile(`${folder}/LICENSE`);
+      siteFile(`${folder}/README.md`);
+    }
+  }
+  const roms = listFiles(site).filter((file) => /\.(?:rom|bin)$/i.test(file));
+  assert.deepEqual(roms, [...named].sort());
+});
