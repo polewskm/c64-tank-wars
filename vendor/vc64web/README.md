@@ -15,6 +15,10 @@ The C64 emulator the web version runs in: vc64web, the web port of VirtualC64, v
 - **Checked:** `vendored.json` lists each file with its git blob hash. `node tools/vendor.mjs fetch` writes this
   folder from the commits `tools/vendor.mjs` pins, and `node tools/vendor.mjs check`, which `./build/test.ps1` runs
   too, checks it.
+- **Updates:** the weekly vendor-updates workflow (`.github/workflows/vendor-updates.yml`) compares the published
+  repository's commit with the newest commit of `vc64web/vc64web.github.io` and keeps one issue, labeled
+  `vendor-update`, open while they differ; `node tools/vendor-updates.mjs check` makes the same comparison. An update
+  moves the source commit with it.
 
 ## The Site's Copy of index.html
 
