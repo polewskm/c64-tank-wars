@@ -36,7 +36,9 @@ versions, and each program on its own as a `.prg`.
   [CONTRIBUTING.md](CONTRIBUTING.md) says), and `node tools/serve.mjs` serves it at <http://127.0.0.1:8064/>, each version folder at its own path, such as
   <http://127.0.0.1:8064/v1/>. The assembly version starts at once on the MEGA65 project's free Open ROMs; the
   BASIC version and the disk start once you give the page your own Commodore KERNAL, BASIC, character and 1541
-  ROM files, which stay in your browser. Click the C64's screen and play with the keys below.
+  ROM files, which stay in your browser. Click the C64's screen and play with the keys below,
+  or with a gamepad: its left stick or d-pad, and A, B, X, Y, a shoulder button or a trigger to fire. On a touch
+  screen, the page shows a joystick and a Fire button by the C64's screen.
 
 | Action | Joystick (either port) | Keyboard |
 | --- | --- | --- |

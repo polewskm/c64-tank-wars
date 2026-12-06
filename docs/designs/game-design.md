@@ -113,6 +113,10 @@ quadrant picks the signs. BASIC does the same arithmetic in floating point.
 Holding a direction repeats it, faster the longer it is held. A joystick in port 1 shares wires with the keyboard, so
 while it is pushed the keyboard is ignored and its buffer emptied, which stops it typing phantom keys.
 
+In the web version, every gamepad and, on a touch screen, a joystick and fire button the page shows by the emulator
+steer joystick port 2: the left stick or the d-pad gives the directions, and A, B, X, Y, the shoulder buttons and the
+triggers fire ([D13](#decisions)).
+
 ### Build and release
 
 Each iteration is a major version with a folder of its own, `src/v<major>`, holding its `basic/tankwars.bas`,
@@ -222,6 +226,9 @@ owner ([D12](#decisions)).
   release, with public-domain photos of the C64 and the 1541 and C64 Pro Mono for its title; every address on the
   site is relative.
   [ADR-1012](../decisions/1012-the-web-versions-page-is-typescript-react-and-mui-themed-with-ncode-brand.md).
+- **D13.** The web version's page steers joystick port 2 from every gamepad and, on a touch screen, from a joystick
+  and fire button of its own, sending each change to vc64web as action-script commands.
+  [ADR-1014](../decisions/1014-the-page-steers-joystick-port-2-from-its-own-gamepad-and-touch-controls.md).
 
 ## Open Questions
 
