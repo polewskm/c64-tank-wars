@@ -1,0 +1,20 @@
+{
+  "profiles": [
+    {
+      "id": "open-roms",
+      "name": "Free: MEGA65 Open ROMs",
+      "roms": {
+        "kernal_rom": "open-roms/kernal_generic.rom",
+        "basic_rom": "open-roms/basic_generic.rom",
+        "charset_rom": "open-roms/chargen_openroms.rom"
+      },
+      "plays": ["tankwars.prg"]
+    },
+    {
+      "id": "own",
+      "name": "Your own ROMs",
+      "roms": {},
+      "plays": []
+    }
+  ]
+}
