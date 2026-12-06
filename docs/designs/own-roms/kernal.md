@@ -80,14 +80,15 @@ locations.
 | `$CE` | | The character under the cursor |
 | `$CF` | | Not 0 while the cursor is showing its reversed phase |
 | `$D0` | | Not 0 while line input returns characters from the screen |
-| `$D1/$D2` | | The screen address of the cursor's logical line |
+| `$D1/$D2` | | The screen address of the first row of the cursor's logical line |
 | `$D3` | | The cursor's column in its logical line, 0 to 79 |
 | `$D4` | | Not 0 in quote mode |
 | `$D5` | | The logical line's last column: 39 or 79 |
-| `$D6` | | The cursor's screen row, 0 to 24 |
+| `$D6` | | The screen row the cursor is on, 0 to 24: the line's second row when `$D3` is 40 or more |
+| `$D7` | | The byte `print_screen` is printing |
 | `$D8` | | How many inserted characters are still open |
 | `$D9`-`$F1` | | One byte per screen row: bit 7 set when the row begins a logical line |
-| `$F3/$F4` | | The colour RAM address of the cursor's logical line |
+| `$F3/$F4` | | The colour RAM address of the first row of the cursor's logical line |
 | `$0259`-`$0262`, `$0263`-`$026C`, `$026D`-`$0276` | | The open files' logical numbers, devices and secondary addresses |
 | `$0277`-`$0280` | | The keyboard buffer |
 | `$0281/$0282`, `$0283/$0284` | | The bottom and the top of memory: `$0800` and `$A000` |
@@ -211,9 +212,12 @@ carry clear.
 the screen and `$0286` to colour RAM, and the cursor moves right. `$22` flips `$D4`. When `$D8` is not 0 it counts
 down.
 
-**Moving right** from column 39 of a one-row logical line makes the line two rows: the rows below move down one,
-the last falling off, a blank row opens and joins the line, and `$D5` becomes 79. On the bottom row the screen
-scrolls up instead. From column 79 the cursor goes to the start of the next row, which begins a new logical line.
+**Moving right** after a character is printed at column 39 of a one-row logical line makes the line two rows: the
+rows below move down one, the last falling off, a blank row opens and joins the line, `$D5` becomes 79, and the
+cursor is at column 40, on the line's second row. On the bottom row the screen scrolls up one instead, and the new
+bottom row joins the line. After a character at column 79 the cursor goes to the start of the next row, which
+begins a new logical line, scrolling from the bottom row. Only a printed character makes a line longer: cursor
+right never does.
 
 **Control bytes** act when `$D4` and `$D8` are both 0. In quote mode only `$0D`, `$8D` and `$14` act; while `$D8`
 is not 0 only `$0D` and `$8D` do. A control byte that doesn't act prints as a reversed character: `$00`-`$1F` as
@@ -225,8 +229,8 @@ screen code byte plus `$80`, `$80`-`$9F` as byte plus `$40`.
 | `$08`, `$09` | Sets, clears bit 7 of `$0291` |
 | `$0D`, `$8D` | Moves to the start of the row after the logical line; clears `$C7`, `$D4` and `$D8` |
 | `$0E`, `$8E` | Sets, clears bit 1 of `$D018`: lower case, upper case |
-| `$11`, `$91` | Cursor down, up one row; down from the bottom row scrolls; up from the top row does nothing |
-| `$1D`, `$9D` | Cursor right, left; left from column 0 goes to the end of the row above, and does nothing at home |
+| `$11`, `$91` | Cursor down, up one screen row, keeping its column on the screen, so within a two-row line `$D3` changes by 40; down from the bottom row scrolls; up from the top row does nothing |
+| `$1D`, `$9D` | Cursor right, left; right from its line's last column goes to the start of the next row, scrolling from the bottom row; left from column 0 goes to the last column of the logical line above, and does nothing at home |
 | `$12`, `$92` | `$C7` = 1, `$C7` = 0 |
 | `$13` | Home: row 0, column 0 |
 | `$93` | Clears the screen and homes |
