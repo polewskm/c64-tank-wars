@@ -20,6 +20,9 @@ programs and disk, the newest folder's page at the root, and once the page's ass
 vendor/vc64web/, the Open ROMs from vendor/open-roms/ and NCode Brand's notices from vendor/brand/ (ADR-1007 to
 ADR-1009, ADR-1011, ADR-1012). node tools/serve.mjs serves it.
 
+The ROMs in roms/ are built into artifacts/roms/ by tools/roms-build.mjs: 64tass assembles BASIC and the KERNAL, and
+the character set and the 1541's DOS follow, each checked against what vc64web takes as a ROM.
+
 64tass is found on PATH, or at the path in the TASS64 environment variable. Node.js is found on PATH, or through
 .template/Use-Node.ps1 where the project has it. pnpm is found on PATH.
 
@@ -78,6 +81,7 @@ function Find-Pnpm {
 }
 
 Find-Node
+node (Join-Path $root 'tools/roms-build.mjs')
 $folders = @(node (Join-Path $root 'tools/iterations.mjs') | ConvertFrom-Json)
 if ($Iteration) {
     if ($folders -notcontains $Iteration) {
