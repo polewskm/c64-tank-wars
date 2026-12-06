@@ -125,6 +125,13 @@ jobs:
           build-mode: none
           # The extended suite the baseline gave CodeQL's default setup (the template's ADR-0030).
           queries: security-extended
+          # vendor/ holds other projects' files, byte for byte as their pinned commits have them (ADR-1007, ADR-1008,
+          # ADR-1011): the project never edits them, so an alert there is upstream's to fix, and tools/vendor.mjs's
+          # blob-hash check is what guards them. The site serves vc64web's index.html only in the changed copy
+          # tools/site-build.mjs writes, whose frame guard keeps other sites from scripting it.
+          config: |
+            paths-ignore:
+              - vendor
       - name: Analyze
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
