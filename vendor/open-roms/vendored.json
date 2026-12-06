@@ -1,0 +1,16 @@
+{
+  "sources": [
+    {
+      "repository": "MEGA65/open-roms",
+      "commit": "ad178dbe4d48cd6a317737a8e0e7e662f7e33d32"
+    }
+  ],
+  "files": {
+    "COPYING": "53d1f3d01864c35841739c55aeba9700657627b7",
+    "COPYING.LESSER": "5357f691836c0c7514440655e6f70da5cf27b2b6",
+    "LICENSE": "3c67a682f7cc69408ded32c7e502d99346540aa1",
+    "basic_generic.rom": "1ddfbd8252f29a02b59575c6700ffcdf4c398f56",
+    "chargen_openroms.rom": "11cbd8c256dc027877fe78450aee9ff00a3065bb",
+    "kernal_generic.rom": "2819eeacd27ad2d23707ad91d85088e181eeb997"
+  }
+}

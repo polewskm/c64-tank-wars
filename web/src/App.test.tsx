@@ -1,0 +1,107 @@
+// Copyright © Marcin Polewski
+// SPDX-License-Identifier: MIT
+
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, expect, test, vi } from 'vitest';
+import { App } from './App';
+import { readPageConfig, STORED_ROMS, toBase64 } from './play';
+
+afterEach(cleanup);
+
+const config = readPageConfig({
+  version: 'v1',
+  shared: '../',
+  programs: 'tankwars.prg tankwars-basic.prg tankwars.d64',
+});
+const openBasic = new Uint8Array(8192).fill(1);
+
+// Answers each URL the page fetches with bytes, and records the URLs.
+function fakeFetch() {
+  const urls: string[] = [];
+  const fetchBytes = async (url: string) => {
+    urls.push(url);
+    return url.endsWith('basic_generic.rom') ? openBasic : new Uint8Array([url.length]);
+  };
+  return { urls, fetchBytes };
+}
+
+function storageWith(entries: Record<string, string>): Pick<Storage, 'getItem'> {
+  return { getItem: (key) => entries[key] ?? null };
+}
+
+function button(name: string): HTMLButtonElement {
+  return screen.getByRole('button', { name }) as HTMLButtonElement;
+}
+
+async function emulatorFrame(): Promise<HTMLIFrameElement> {
+  return (await screen.findByTitle('C64 emulator')) as HTMLIFrameElement;
+}
+
+test('the page starts the assembly version on Open ROMs and asks for the ROMs the others need', async () => {
+  const { urls, fetchBytes } = fakeFetch();
+  render(<App config={config} storage={null} fetchBytes={fetchBytes} />);
+  const frame = await emulatorFrame();
+  expect(frame.getAttribute('src')).toBe(
+    `../vc64web/index.html#${encodeURIComponent('{"navbar":false,"dialog_on_missing_roms":false}')}`,
+  );
+  expect(urls).toEqual([
+    '../open-roms/kernal_generic.rom',
+    '../open-roms/basic_generic.rom',
+    '../open-roms/chargen_openroms.rom',
+    'tankwars.prg',
+  ]);
+  expect(screen.getByRole('status').textContent).toBe('Assembly version: starting…');
+  expect(button('Assembly version').disabled).toBe(false);
+  expect(button('BASIC version').disabled).toBe(true);
+  expect(button('Disk').disabled).toBe(true);
+  expect(screen.getByRole('heading', { name: 'Your ROMs, for the BASIC version and the disk' })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'MIT licence' }).getAttribute('href')).toBe('../LICENSE.txt');
+  expect(screen.getByRole('link', { name: 'terms' }).getAttribute('href')).toBe('../brand/TRADEMARKS.md');
+  expect(screen.getByRole('link', { name: 'their sources' }).getAttribute('href')).toBe('../imagery/README.md');
+  expect(screen.getByRole('img', { name: 'A Commodore 64 home computer' })).toBeTruthy();
+  expect(screen.getByText(/Commodore 64 is a trademark of its owner/)).toBeTruthy();
+});
+
+test('the page hands the emulator the ROMs and the program once it answers', async () => {
+  render(<App config={config} storage={null} fetchBytes={fakeFetch().fetchBytes} />);
+  const frame = await emulatorFrame();
+  const emulator = frame.contentWindow as Window;
+  const post = vi.spyOn(emulator, 'postMessage').mockImplementation(() => {});
+  act(() => {
+    window.dispatchEvent(new MessageEvent('message', { data: { msg: 'render_run_state' }, source: emulator }));
+  });
+  expect(post).toHaveBeenCalledTimes(1);
+  const [message, origin] = post.mock.calls[0] ?? [];
+  expect(origin).toBe(window.location.origin);
+  expect(message).toMatchObject({ cmd: 'load', file_name: 'tankwars.prg', basic_rom: openBasic });
+  expect(screen.getByRole('status').textContent).toBe(
+    "Assembly version: playing. Click the screen if your keys don't reach it.",
+  );
+});
+
+test("with the visitor's ROMs stored, every program can start and the page hands no ROM", async () => {
+  const stored = Object.fromEntries(Object.values(STORED_ROMS).map((name) => [name, 'AAAA']));
+  stored[STORED_ROMS.basic_rom] = toBase64(new Uint8Array(8192).fill(2));
+  render(<App config={config} storage={storageWith(stored)} fetchBytes={fakeFetch().fetchBytes} />);
+  await emulatorFrame();
+  expect(button('Disk').disabled).toBe(false);
+  expect(screen.queryByRole('heading', { name: 'Your ROMs, for the BASIC version and the disk' })).toBeNull();
+  fireEvent.click(button('Disk'));
+  await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Disk: starting…'));
+  const frame = await emulatorFrame();
+  expect(decodeURIComponent(frame.getAttribute('src') ?? '')).toContain('"dialog_on_disk":false');
+});
+
+test('ROM files of the wrong size start nothing and say what is wrong', async () => {
+  render(<App config={config} storage={null} fetchBytes={fakeFetch().fetchBytes} />);
+  await emulatorFrame();
+  const kernal = screen.getByLabelText('KERNAL (8192 bytes)');
+  fireEvent.change(kernal, { target: { files: [new File([new Uint8Array(100)], 'kernal.bin')] } });
+  fireEvent.click(button('Use these ROMs'));
+  await waitFor(() =>
+    expect(screen.getByRole('status').textContent).toBe(
+      'Your KERNAL ROM has 100 bytes, not 8192. Pick your BASIC ROM. Pick your character ROM. Pick your 1541 ROM.',
+    ),
+  );
+  expect(button('BASIC version').disabled).toBe(true);
+});

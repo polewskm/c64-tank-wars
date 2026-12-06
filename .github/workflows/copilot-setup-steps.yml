@@ -14,10 +14,14 @@ on:
     paths:
       - .github/workflows/copilot-setup-steps.yml
       - .node-version
+      - web/package.json
+      - web/pnpm-lock.yaml
   pull_request:
     paths:
       - .github/workflows/copilot-setup-steps.yml
       - .node-version
+      - web/package.json
+      - web/pnpm-lock.yaml
 
 # Read-only by default, so a job added later can't hold more without saying so.
 permissions:
@@ -39,3 +43,12 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
+      # pnpm and the web version's packages, so the agent can build and test the page (ADR-1012).
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+          cache: true
+          cache_dependency_path: web/pnpm-lock.yaml
+      - name: Install the web version's packages
+        shell: bash
+        run: pnpm --dir web install --frozen-lockfile

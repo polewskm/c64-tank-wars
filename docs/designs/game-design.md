@@ -133,14 +133,42 @@ locked for the game. Once both joysticks are let go, the menu prints `LOAD"<name
 two RETURNs in the keyboard buffer and ends: BASIC's direct mode loads the program with its own pointers and runs it.
 The menu needs Commodore's ROMs ([D8](#decisions)).
 
+`./build/build.ps1` also builds the web version. pnpm installs the page's packages from `web/pnpm-lock.yaml` and
+Vite builds its TypeScript, React and MUI sources in `web/` into `artifacts/web/` ([D12](#decisions)); then
+`tools/site-build.mjs` writes `artifacts/site/`: each version folder's page at `<folder>/`, with its
+`tankwars.prg`, `tankwars-basic.prg` and `tankwars.d64`, the newest folder's page at the root, and once for every
+page the page's `assets/`, the emulator from `vendor/vc64web/` in `vc64web/`, the Open ROMs from
+`vendor/open-roms/` in `open-roms/`, NCode Brand's notices in `brand/` and the photos' credits in `imagery/`
+([D7](#decisions), [D8](#decisions), [D11](#decisions)). Every address on the site is relative, so it works at the
+root of any domain ([D9](#decisions)). The page starts the emulator in an `<iframe>` and hands it the ROMs and the
+program picked. `node tools/vendor.mjs fetch` copies the vendored files from their pinned commits and addresses,
+`node vendor/brand/vendoring/vendor-brand.mjs --update` takes NCode Brand's from a release, and
+`node tools/serve.mjs` serves the site at `http://127.0.0.1:8064/`.
+
 ## Security Analysis
 
 | Threat | Mitigation | What remains |
 | --- | --- | --- |
 | A tampered build tool changes the released programs | 64tass comes from the distribution's package manager in CI; the Node.js tools use only Node's built-in modules; actions are pinned by commit (the template's ADR-0008) | Trust in the distribution's 64tass package |
 | A released file differs from its sources | Releases attach only what CI built from the tagged commit | None beyond the above |
+| The web version reports visits to another site or leaves it | The build serves vc64web's page without its analytics script and its redirect to another site, and `./build/test.ps1` fails on an outside script, stylesheet or redirect in it, on any outside URL in the game's pages, or on any address in the page's bundle but the namespaces and documentation addresses it names and never loads ([D11](#decisions)) | vc64web's hidden menu holds a CSDb browser and an Open ROMs download that reach `csdb.dk` and `mega65.github.io` if a visitor opens it |
+| Another site frames the emulator and runs code in this site's origin through vc64web's `script` message | The site's copy of vc64web's page stops loading when any page above it, or the page that opened it, is from another origin ([D11](#decisions)) | None: the site is served at the root of its own custom domain, an origin no other site shares ([D9](#decisions)) |
+| A vendored file differs from its pinned commit | `tools/vendor.mjs` checks each download against the commit's git blob hash, and `./build/test.ps1` checks every vendored file against `vendored.json` ([D7](#decisions)) | Trust in the upstream repositories at their pinned commits; Dependabot can't see vendored files, so a weekly check keeps them current |
+| A compromised npm package reaches the page | pnpm installs only the exact versions `web/pnpm-lock.yaml` holds, with `--frozen-lockfile`; a version must be three days old before pnpm or Dependabot takes it; no package's install script runs (`strictDepBuilds`); pnpm and `pnpm/action-setup` are pinned ([D12](#decisions)) | Trust in React, MUI, Emotion and the tools that build the bundle (Vite, TypeScript), at their pinned versions |
+| A vendored NCode Brand file differs from its release | `vendor-brand.mjs` verifies the release archive's build provenance attestation before it writes, and `./build/test.ps1` checks every file against `vendor/brand/brand.lock.json` ([D12](#decisions)) | Trust in NCodeGroup/brand's publish workflow |
+| A photo differs from the one whose licence was read | `tools/vendor.mjs` refuses a download whose SHA-256 isn't its pin, and `./build/test.ps1` checks the files offline ([D12](#decisions)) | None |
+| A Commodore ROM ends up on the site | Only Open ROMs are vendored, and `./build/test.ps1` fails on any file on the site the build doesn't put there ([D8](#decisions)) | None |
+| The visitor's own ROMs leak | The page hands them only to the emulator, which keeps them in the browser's `localStorage`; nothing uploads them | Only the site's own pages, on its own origin, can read them |
 
-The programs themselves run offline on an 8-bit computer and handle no data from anyone else.
+The programs themselves run offline on an 8-bit computer and handle no data from anyone else; the web version's page
+handles only the ROM files a visitor picks.
+
+The page's own files carry other licences and marks: NCode Brand's code and data are under the Apache License 2.0, its
+fonts under the SIL Open Font License 1.1 and its names and `{N}` mark are NCode Group's trademarks, so the site
+carries its licence, copyright notice, trademark terms and font licences in `brand/`; C64 Pro Mono is embedded
+unchanged from vc64web's copy, as its licence asks; the photos are in the public domain; and the page shows no
+Commodore logo, naming the Commodore 64 only to say what the game runs on, with a notice that it is a trademark of its
+owner ([D12](#decisions)).
 
 ## Failure Modes
 
@@ -150,6 +178,9 @@ The programs themselves run offline on an 8-bit computer and handle no data from
 | BASIC tokenizer mistokenizes a line | `?SYNTAX ERROR` on the C64 | Tokenizer tests with known listings; running the program in VICE | Fix the tokenizer, add the case |
 | A joystick in port 1 types phantom keys | Unwanted angle or power changes | Playing with a joystick in port 1 | Keyboard ignored while port 1 is active |
 | 50 Hz versus 60 Hz | The game runs 20% faster on NTSC | Testing both | Accepted ([D3](#decisions)) |
+| A vc64web update moves a text the build changes in its page | The build fails | `tools/site-build.mjs` names the text | Update `EMULATOR_PAGE_CHANGES` in `tools/site-build.mjs` |
+| Commons renders a pinned photo again with other bytes | `node tools/vendor.mjs fetch` fails | It names the address | Check the new file, then pin its SHA-256 in `DOWNLOADS` |
+| A React, MUI or Emotion update names a new outside address in the bundle | `./build/test.ps1` fails | `tools/site.test.mjs` names the address | Add it to `NOT_LOADED` only once it is shown never to be loaded |
 
 ## Decisions
 
@@ -177,12 +208,20 @@ The programs themselves run offline on an 8-bit computer and handle no data from
 - **D8.** The web version boots the MEGA65 project's Open ROMs, which run the assembly version; the BASIC version and
   the disk need Commodore's ROMs, which only the visitor supplies.
   [ADR-1008](../decisions/1008-open-roms-boot-the-web-version-and-commodore-roms-come-from-the-visitor.md).
-- **D9.** GitHub Pages serves each version folder at `/<folder>/` and the newest at the root, rebuilt from the newest
-  release's commit by a workflow of its own at each release.
-  [ADR-1009](../decisions/1009-github-pages-serves-every-version-folder-rebuilt-at-each-release.md).
+- **D9.** GitHub Pages serves each version folder at `/<folder>/` and the newest at the root of the custom domain
+  the repository's Pages settings name, rebuilt from the newest release's commit by a workflow of its own at each
+  release. [ADR-1009](../decisions/1009-github-pages-serves-every-version-folder-rebuilt-at-each-release.md),
+  with the domain from [ADR-1013](../decisions/1013-the-site-is-served-at-the-root-of-its-custom-domain.md).
 - **D10.** Each version folder's `menu/menu.bas`, a BASIC V2 listing, is its disk's first file and starts the pick by
   printing `LOAD` and `RUN` and filling the keyboard buffer.
   [ADR-1010](../decisions/1010-each-disk-starts-with-a-basic-v2-menu-from-its-version-folder.md).
+- **D11.** The site's copy of vc64web's page loads nothing from another site and stops when another site's page
+  frames or opens it, and the game's page takes the visitor's ROMs and hands them to the emulator.
+  [ADR-1011](../decisions/1011-the-sites-vc64web-page-stays-on-the-site-and-the-games-page-takes-the-visitors-roms.md).
+- **D12.** The page is TypeScript, React and MUI, built by Vite with pnpm, themed from a vendored NCode Brand
+  release, with public-domain photos of the C64 and the 1541 and C64 Pro Mono for its title; every address on the
+  site is relative.
+  [ADR-1012](../decisions/1012-the-web-versions-page-is-typescript-react-and-mui-themed-with-ncode-brand.md).
 
 ## Open Questions
 

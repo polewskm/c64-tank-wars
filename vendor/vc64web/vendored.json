@@ -1,0 +1,60 @@
+{
+  "sources": [
+    {
+      "repository": "vc64web/vc64web.github.io",
+      "commit": "3fd3ee2055d5a97dc6055817d09a24ccf9200e8e"
+    },
+    {
+      "repository": "vc64web/virtualc64web",
+      "commit": "1d168a567410f6aac7dd91e5e784066b4ba53095"
+    }
+  ],
+  "files": {
+    "LICENSE": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+    "css/C64_Pro_Mono-STYLE.ttf": "3e1a82a4923dc2fabef40d600f851b31c027efd3",
+    "css/bootstrap.min.css": "9bc9080a247a665884bc3d651526cf4bbcc8cc8b",
+    "css/vc64.css": "1b22e4550ce02f1e2f4f58d55737e482565869d1",
+    "img/favicon.ico": "cc861226f1784e2031412f49e64cc0a52de6922b",
+    "img/icon-128x128.png": "d7873115f2d04f59e930e04b91753c2b10810198",
+    "img/icon-144x144.png": "97c00403f4d375d04e62389b4541d5f9cbe8a383",
+    "img/icon-152x152.png": "2e3650f2950a2a1fbb13b4458d3aa214c661e15b",
+    "img/icon-192x192.png": "a4448ecd58a3678e78380df77e81b0df00f765c0",
+    "img/icon-384x384.png": "e955edfdc6d250c800035d2b74a210a60cafcbee",
+    "img/icon-512x512.png": "584627759bb18b9390adc921751d5a9f09ed7d88",
+    "img/icon-72x72.png": "dbcdac72a96e3d9a4a2579b23cd8b779dafd7650",
+    "img/icon-96x96.png": "9a24c5e68036e07cf08ff16627d07dc1e845a780",
+    "img/mega.png": "cbdb12276fbcda11ee16dfd0cf9ec19cbdc22343",
+    "img/rom.png": "59450b0bf262ac7fc52356fe381b6e193743c8fe",
+    "img/rom_empty.png": "5d7d025854d91fad866a9409d171be1675e7480f",
+    "img/rom_mega65.png": "9bc813a847a77a359cce324e2a9b4f8c180d7c88",
+    "img/rom_patched.png": "25d1a43c2b31d01b47caea7e1d69a103d4498bab",
+    "img/sprites.svg": "5b5556b6f79909370fdf08fe495b986365a6e63c",
+    "img/vc64web.png": "96f1ad4dfdd95eeb83482fddac2b09aa81606eb5",
+    "index.html": "3670dd60e74aa0b0451b1d463fda215ac1e4593b",
+    "js/bootstrap.bundle.min.js": "d7524d10561650af9b8044b4991bc327507846c8",
+    "js/cm6/codemirror6.bundle.js": "bcd20530b39dcb0b2143b0b04ceb3bfcce5e0b11",
+    "js/cm6/jshint.js": "413099ee92b8417000a545d841f25fba80248176",
+    "js/eruda.js": "1e622f5e06ca5072934baf9323c875ae46935eda",
+    "js/jquery-3.7.1.min.js": "7f37b5d99122b4928505d1e0ac5ca7279edd56ed",
+    "js/jszip.min.js": "ff4cfd5e8fdc49176c2d1d409afa897f40be01f4",
+    "js/ringbuffer.js": "4d31815a60cdba15e4ef06ca8b30718cdcc9d4d8",
+    "js/vc64_action_script.js": "1a044f7085747bfb7726a07206271a627937195e",
+    "js/vc64_audioprocessor.js": "126b8ab5e3533058e8c4de971386038ef07447d2",
+    "js/vc64_audioprocessor_stereo.js": "418fa17ce308a71cafc453f071b9de23f471d088",
+    "js/vc64_browser.js": "e146ecd68f9ffa3d9730fb6a8b3f4d62db13b3b5",
+    "js/vc64_keyboard.js": "0c2ba1bde31bf1ea7751ac3d31e4fc3e6fec9a1b",
+    "js/vc64_storage.js": "e763f2387566ad2c9c1479ef837003e2311947bf",
+    "js/vc64_ui.js": "153eb18fa7904724388311c4ffdb15b7b479e52a",
+    "js/vc64_updater.js": "612a739383e0289ef9721fd99a65abeaabf6a9c6",
+    "js/virtualjoystick.js": "47556d7d074efbbb03a2fe8c5b6dd7289dd8bab7",
+    "manifest.json": "c1afdef74a1ddba587b808f99e20869377cd42d2",
+    "sounds/eject.mp3": "8d48ecfe01af81ea7da8e48f6ba9019d6399228d",
+    "sounds/insert.mp3": "a6c7aa792508d85880995418cb925c764114866c",
+    "sounds/key_backspace.mp3": "c1ebc4a615cf5f2b9df7c647b74dcf05e347f280",
+    "sounds/key_space.mp3": "8194fd1c76029a258114dbe224193c660cacaa8f",
+    "sounds/key_standard.mp3": "8a2d69bda7166fd0edec61ed78dc552b141f4fe4",
+    "sounds/step.mp3": "cd634c0784a9375f8af91891899808c7dba8b37f",
+    "vc64.js": "e012a9eeaaf363c7dd8668762e65b41a50e176cd",
+    "vc64.wasm": "44652ab6232d9d2c9a059281aced1cc07f35afd5"
+  }
+}

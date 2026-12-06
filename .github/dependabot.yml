@@ -44,3 +44,18 @@ updates:
       interval: weekly
     cooldown:
       default-days: 3
+  # The web version's page, web/package.json and web/pnpm-lock.yaml (ADR-1012). pnpm's minimumReleaseAge in
+  # web/pnpm-workspace.yaml is the same three days, never shorter (the template's ADR-0009). Dependabot never moves
+  # packageManager's pnpm pin, which moves by hand.
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      web:
+        patterns: ["*"]
+      web-security:
+        applies-to: security-updates
+        patterns: ["*"]

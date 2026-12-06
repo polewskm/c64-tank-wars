@@ -41,6 +41,14 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
+      # pnpm, at the version web/package.json's packageManager pins, for the web version's page, which
+      # ./build/build.ps1 installs from web/pnpm-lock.yaml and builds, and ./build/test.ps1 type-checks, lints and
+      # tests (ADR-1012). Node.js no longer bundles Corepack.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+          cache: true
+          cache_dependency_path: web/pnpm-lock.yaml
       - name: Check the decision index
         run: ./.template/Test-AdrIndex.ps1
       # Each source file starts with the copyright line and the SPDX license line (ADR-0027).

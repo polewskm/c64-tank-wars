@@ -1,0 +1,9 @@
+# pnpm's settings for the web version's page (ADR-1012). pnpm 11 and later read their settings only from this file.
+
+# Dependency install scripts are a supply-chain risk, so none runs unless it is reviewed and allowed here, and an
+# unreviewed one fails the install instead of warning.
+strictDepBuilds: true
+
+# A version must be three days old (4320 minutes) before pnpm resolves it, the same window as the npm cooldown in
+# .github/dependabot.yml and never shorter (the template's ADR-0009). Security updates bypass both.
+minimumReleaseAge: 4320

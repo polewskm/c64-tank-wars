@@ -32,6 +32,11 @@ versions, and each program on its own as a `.prg`.
   then `RUN` for BASIC (it takes a few seconds to draw its tanks).
 - **C64 Ultimate:** copy the `.d64` or a `.prg` to a USB stick and run it from the Ultimate's menu.
 - **Web emulators** that load a `.prg` or `.d64` from your computer run it too.
+- **In a browser:** `./build/build.ps1` also builds the web version into `artifacts/site/` (it needs pnpm, as
+  [CONTRIBUTING.md](CONTRIBUTING.md) says), and `node tools/serve.mjs` serves it at <http://127.0.0.1:8064/>, each version folder at its own path, such as
+  <http://127.0.0.1:8064/v1/>. The assembly version starts at once on the MEGA65 project's free Open ROMs; the
+  BASIC version and the disk start once you give the page your own Commodore KERNAL, BASIC, character and 1541
+  ROM files, which stay in your browser. Click the C64's screen and play with the keys below.
 
 | Action | Joystick (either port) | Keyboard |
 | --- | --- | --- |
@@ -57,6 +62,8 @@ Run from the repository root in PowerShell 7.6 or later:
 |---|---|
 | Build | `./build/build.ps1` |
 | Test | `./build/test.ps1` |
+| Preview the web version | `./build/build.ps1`, then `node tools/serve.mjs` |
+| Format the page's code | `pnpm --dir web format` |
 
 ## AI-Assisted Workflow
 
@@ -90,3 +97,12 @@ The workflow files come from a Copier template, which owns them: never edit `.te
 ## License
 
 C64 Tank Wars is licensed under the [MIT License](LICENSE.txt).
+
+The web version's emulator, [vc64web](vendor/vc64web/README.md), is under the GPL-3.0, and the
+[Open ROMs](vendor/open-roms/README.md) it starts with under the LGPL-3.0, each vendored unmodified with its
+licence. Its page is styled with [NCode Brand](vendor/brand/README.md): its code and data are under the Apache
+License 2.0 and its fonts under the SIL Open Font License 1.1, while the NCode names and the `{N}` mark are NCode
+Group's trademarks, used as its terms allow. The page's title is set in Style's C64 Pro Mono, which vc64web ships
+and whose licence lets a page embed it unchanged. The [photos](vendor/imagery/README.md) of the Commodore 64 and
+the 1541 are Evan-Amos's, in the public domain. Commodore 64 is a trademark of its owner; C64 Tank Wars is
+not affiliated with or endorsed by it.

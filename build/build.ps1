@@ -14,8 +14,14 @@ artifacts/<folder>/tankwars.d64 (ADR-1001). A folder's menu/menu.bas, the BASIC 
 tokenized into artifacts/<folder>/menu.prg and written first on the disk, named MENU, so LOAD"*",8 loads it
 (ADR-1010). A source a folder doesn't have is skipped.
 
+Then pnpm installs the web version's packages from web/pnpm-lock.yaml and builds its page into artifacts/web/,
+and tools/site-build.mjs writes the site into artifacts/site/: each folder built at <folder>/ with its page,
+programs and disk, the newest folder's page at the root, and once the page's assets, the emulator from
+vendor/vc64web/, the Open ROMs from vendor/open-roms/ and NCode Brand's notices from vendor/brand/ (ADR-1007 to
+ADR-1009, ADR-1011, ADR-1012). node tools/serve.mjs serves it.
+
 64tass is found on PATH, or at the path in the TASS64 environment variable. Node.js is found on PATH, or through
-.template/Use-Node.ps1 where the project has it.
+.template/Use-Node.ps1 where the project has it. pnpm is found on PATH.
 
 .PARAMETER Iteration
 Builds only this version folder, such as v1.
@@ -62,6 +68,13 @@ function Find-64tass {
         throw '64tass is needed: apt install 64tass, brew install 64tass, or the binaries at https://sourceforge.net/projects/tass64/files/binaries/ (then put it on PATH or set TASS64).'
     }
     return $command.Source
+}
+
+function Find-Pnpm {
+    if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
+        throw ('pnpm is needed for the web version: npm install -g pnpm@<the version packageManager names in ' +
+            'web/package.json>, as CONTRIBUTING.md says.')
+    }
 }
 
 Find-Node
@@ -115,3 +128,9 @@ foreach ($folder in $folders) {
 
     node (Join-Path $root 'tools/d64-write.mjs') (Join-Path $out 'tankwars.d64') "TANK WARS $folder" 'TW' @disk
 }
+
+Find-Pnpm
+$web = Join-Path $root 'web'
+pnpm --dir $web install --frozen-lockfile
+pnpm --dir $web build
+node (Join-Path $root 'tools/site-build.mjs') @folders
