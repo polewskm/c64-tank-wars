@@ -224,6 +224,37 @@ test('a ROM file of the wrong size changes nothing and says what is wrong', asyn
   expect(button('BASIC version').disabled).toBe(true);
 });
 
+test("a ROM file the browser can't read changes nothing and says so", async () => {
+  const { map, storage } = memoryStorage();
+  render(<App config={config} storage={storage} fetchBytes={fakeFetch().fetchBytes} />);
+  await emulatorFrame();
+  const file = new File([new Uint8Array(8192)], 'gone.bin');
+  Object.defineProperty(file, 'arrayBuffer', { value: () => Promise.reject(new Error('the file is gone')) });
+  fireEvent.change(screen.getByLabelText('KERNAL (8192 bytes)'), { target: { files: [file] } });
+  await waitFor(() =>
+    expect(screen.getByRole('status').textContent).toBe("Your KERNAL ROM file couldn't be read: the file is gone"),
+  );
+  expect([...map.keys()].some((key) => key.startsWith('tankwars.rom.'))).toBe(false);
+  expect(screen.getByRole('group', { name: 'KERNAL slot' }).textContent).not.toContain('Replaced');
+});
+
+test("when the browser won't keep a file, it still plays and the panel says so", async () => {
+  const { map, storage } = memoryStorage();
+  storage.setItem = (key, value) => {
+    if (key.startsWith('tankwars.rom.')) {
+      throw new Error('quota');
+    }
+    map.set(key, value);
+  };
+  render(<App config={config} storage={storage} fetchBytes={fakeFetch().fetchBytes} />);
+  await emulatorFrame();
+  pickFile('BASIC (8192 bytes)', new Uint8Array(8192).fill(5), 'basic.bin');
+  await waitFor(() => expect(screen.getByText(/didn't keep your file/)).toBeTruthy());
+  expect(screen.getByRole('group', { name: 'BASIC slot' }).textContent).toContain('basic.bin, your file');
+  expect(button('BASIC version').disabled).toBe(false);
+  expect([...map.keys()].some((key) => key.startsWith('tankwars.rom.'))).toBe(false);
+});
+
 test('on a touch screen, the joystick and Fire button steer port 2 while held', async () => {
   const post = await playing({ touch: true });
   const script = (text: string) => [{ cmd: 'script', script: text }, window.location.origin];

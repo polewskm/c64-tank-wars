@@ -293,7 +293,14 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
 
   // Replaces a slot with the visitor's file, unless its size is wrong for the slot.
   const replaceSlot = async (key: RomKey, file: File) => {
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    let bytes: Uint8Array;
+    try {
+      bytes = new Uint8Array(await file.arrayBuffer());
+    } catch (error) {
+      const label = ROM_FILES.find((rom) => rom.key === key)?.label ?? key;
+      setStatus(`Your ${label} ROM file couldn't be read: ${messageOf(error)}`);
+      return;
+    }
     const problem = sizeProblem(key, bytes);
     if (problem !== null) {
       setStatus(problem);
