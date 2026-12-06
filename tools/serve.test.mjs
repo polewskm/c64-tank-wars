@@ -11,8 +11,8 @@ import { contentType, createSiteServer } from './serve.mjs';
 
 const root = join(import.meta.dirname, '..');
 
-async function withServer(run) {
-  const server = createSiteServer(join(root, 'web'));
+async function withServer(run, folder = 'web') {
+  const server = createSiteServer(join(root, folder));
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   try {
     await run(`http://127.0.0.1:${server.address().port}`);
@@ -38,12 +38,12 @@ test('GET / serves the template as HTML, uncached', async () => {
   });
 });
 
-test('GET /play.js is JavaScript', async () => {
+test('GET /serve.mjs is JavaScript', async () => {
   await withServer(async (url) => {
-    const response = await fetch(`${url}/play.js`);
+    const response = await fetch(`${url}/serve.mjs`);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('content-type'), 'text/javascript');
-  });
+  }, 'tools');
 });
 
 test('a path outside the folder and a missing path are 404', async () => {

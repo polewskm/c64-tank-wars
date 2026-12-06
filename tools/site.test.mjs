@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { test } from 'node:test';
 import { listIterations } from './iterations.mjs';
-import { PROGRAMS, SITE, adaptEmulatorPage, renderPage } from './site-build.mjs';
+import { BRAND_NOTICES, PAGE_BUILD, PROGRAM_FILES, SITE, adaptEmulatorPage, renderPage } from './site-build.mjs';
 import { listFiles } from './vendor.mjs';
 
 const root = join(import.meta.dirname, '..');
@@ -23,12 +23,15 @@ const siteFile = (path) => {
 };
 const siteText = (path) => siteFile(path).toString('utf8');
 const vendorText = (path) => readFileSync(join(root, 'vendor', ...path.split('/')), 'utf8');
-const template = () => readFileSync(join(root, 'web', 'index.html'), 'utf8');
-const programsOf = (folder) =>
-  PROGRAMS.map((p) => p.file).filter((file) => existsSync(join(root, 'artifacts', folder, file)));
+const template = () => readFileSync(join(root, PAGE_BUILD, 'index.html'), 'utf8');
+const programsOf = (folder) => PROGRAM_FILES.filter((file) => existsSync(join(root, 'artifacts', folder, file)));
+// The bundle names these addresses only in XML namespaces and in error messages that point at documentation, and
+// never loads them.
+const NOT_LOADED = ['http://www.w3.org/', 'https://react.dev/', 'https://mui.com/'];
 
 test('the site holds exactly the files the build puts there', () => {
-  const expected = ['index.html', 'play.js', 'play.css', 'LICENSE.txt'];
+  const expected = ['index.html', 'LICENSE.txt', 'imagery/README.md', ...BRAND_NOTICES.map((file) => `brand/${file}`)];
+  for (const file of listFiles(join(root, PAGE_BUILD, 'assets'))) expected.push(`assets/${file}`);
   for (const folder of folders) {
     expected.push(`${folder}/index.html`, ...programsOf(folder).map((file) => `${folder}/${file}`));
   }
@@ -66,7 +69,9 @@ test("every page's links resolve to files on the site", () => {
   const present = new Set(listFiles(site));
   for (const page of pages) {
     const html = siteText(page);
-    const values = [...html.matchAll(/\b(?:src|href|data-file)="([^"]*)"/g)].map((match) => match[1]);
+    const values = [...html.matchAll(/\b(?:src|href)="([^"]*)"/g)].map((match) => match[1]);
+    const programs = html.match(/\bdata-programs="([^"]*)"/)?.[1] ?? '';
+    values.push(...programs.split(' ').filter((path) => path !== ''));
     assert.ok(values.length > 0, `${page} has links`);
     for (const value of values) {
       const target = posix.join(posix.dirname(page), value);
@@ -75,11 +80,19 @@ test("every page's links resolve to files on the site", () => {
   }
 });
 
-test("the game's pages name no outside URL", () => {
-  const outside = /[a-z][a-z0-9+.-]*:\/\/|(?:src|href|data-file)\s*=\s*["']?\/\/|url\(\s*["']?(?:[a-z]+:)?\/\//i;
-  const files = ['index.html', ...folders.map((folder) => `${folder}/index.html`), 'play.js', 'play.css'];
-  for (const file of files) {
+test("the game's pages name no outside URL, and its bundle loads none", () => {
+  const outside = /[a-z][a-z0-9+.-]*:\/\/|(?:src|href|data-programs)\s*=\s*["']?\/\/|url\(\s*["']?(?:[a-z]+:)?\/\//i;
+  for (const file of ['index.html', ...folders.map((folder) => `${folder}/index.html`)]) {
     assert.doesNotMatch(siteText(file), outside, `${SITE}/${file} names an outside URL`);
+  }
+  const bundle = listFiles(join(site, 'assets')).filter((file) => /\.(?:js|css|svg)$/.test(file));
+  assert.ok(bundle.some((file) => file.endsWith('.js')), `${SITE}/assets holds the page's script`);
+  for (const file of bundle) {
+    const text = siteText(`assets/${file}`);
+    for (const [url] of text.matchAll(/[a-z][a-z0-9+.-]*:\/\/[^\s"'`)\\]*/gi)) {
+      assert.ok(NOT_LOADED.some((prefix) => url.startsWith(prefix)), `${SITE}/assets/${file} names ${url}`);
+    }
+    assert.doesNotMatch(text, /(?:src|href)\s*=\s*["']?\/\/|url\(\s*["']?(?:[a-z]+:)?\/\//i, `${SITE}/assets/${file}`);
   }
 });
 
@@ -108,4 +121,12 @@ test('the Open ROMs and their licences are on the site', () => {
   for (const file of ['LICENSE', 'COPYING', 'COPYING.LESSER']) {
     siteFile(`open-roms/${file}`);
   }
+});
+
+test("NCode Brand's notices and the photos' credits are on the site", () => {
+  for (const file of BRAND_NOTICES) {
+    const vendored = readFileSync(join(root, 'vendor', 'brand', ...file.split('/')));
+    assert.ok(siteFile(`brand/${file}`).equals(vendored), `brand/${file} equals vendor/brand/${file}`);
+  }
+  assert.equal(siteText('imagery/README.md'), vendorText('imagery/README.md'));
 });
