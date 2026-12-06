@@ -317,13 +317,21 @@ test('syncIssue does nothing when every pin is current and no issue is open', ()
   assert.deepEqual(calls.map((args) => `${args[0]} ${args[1]}`), ['issue list']);
 });
 
-// A fake gh for main: each watched repository's newest commit is its pin, except that the first one's is another commit.
-function upstreamAnswers() {
+// The real lock's pinned version.
+const pinnedVersion = pinnedRelease(readFileSync(join(import.meta.dirname, '..', 'vendor', 'brand', 'brand.lock.json'), 'utf8')).version;
+
+// A fake gh for main: each watched repository's newest commit is its pin, except that the first one's is another
+// commit unless moveFirst is false, and brand's releases are the given ones and the release the lock pins.
+function upstreamAnswers({ moveFirst = true, releases = [] } = {}) {
   const answers = {};
   pinnedCommits().forEach(({ repository, commit }, index) => {
-    const sha = index === 0 ? 'e'.repeat(40) : commit;
+    const sha = index === 0 && moveFirst ? 'e'.repeat(40) : commit;
     answers[`api repos/${repository}/commits/HEAD`] = JSON.stringify({ sha, date: '2026-12-01T10:00:00Z' });
   });
+  answers['api repos/NCodeGroup/brand/releases?per_page=100'] = JSON.stringify([
+    ...releases,
+    { tag: `v${pinnedVersion}`, date: '2026-11-01T00:00:00Z', draft: false, prerelease: false },
+  ]);
   return answers;
 }
 
@@ -344,6 +352,18 @@ test('main check prints each pin and files nothing', (t) => {
   const lines = log.mock.calls.map((call) => call.arguments[0]);
   assert.ok(lines.some((line) => line.startsWith('vendor/open-roms: MEGA65/open-roms is on the pinned commit')));
   assert.ok(lines.some((line) => line.startsWith('vendor/vc64web: vc64web/vc64web.github.io is at eeeeeee from 2026-12-01; the pin is ')));
+  assert.ok(lines.some((line) => line.includes('has no release at least 3 days old newer than the pinned')));
+});
+
+test('main check names the brand release a pin is behind', (t) => {
+  const log = t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'error', () => {});
+  const release = { tag: 'v99.0.0', date: '2026-12-01T10:00:00Z', draft: false, prerelease: false };
+  const { gh, calls } = fakeGh(upstreamAnswers({ releases: [release] }));
+  assert.equal(main(['check'], {}, gh, new Date('2026-12-10T00:00:00Z')), 0);
+  assert.ok(calls.every((args) => args[0] === 'api'));
+  const lines = log.mock.calls.map((call) => call.arguments[0]);
+  assert.ok(lines.includes(`vendor/brand: NCodeGroup/brand has release 99.0.0 from 2026-12-01; the lock pins ${pinnedVersion}`));
 });
 
 test('main issue refuses to run without GITHUB_REPOSITORY', (t) => {
@@ -366,4 +386,21 @@ test('main issue files the issue in GITHUB_REPOSITORY', (t) => {
   const create = calls.find((args) => args[0] === 'issue' && args[1] === 'create');
   assert.ok(create);
   assert.deepEqual(create.slice(2, 4), ['--repo', 'o/r']);
+});
+
+test('main issue files the issue when only the brand release is behind', (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'warn', () => {});
+  const release = { tag: 'v99.0.0', date: '2026-12-01T10:00:00Z', draft: false, prerelease: false };
+  const { gh, calls, bodies } = fakeGh({
+    ...upstreamAnswers({ moveFirst: false, releases: [release] }),
+    'issue list': '[]',
+    'label list': '[{"name":"vendor-update"}]',
+    'issue create': 'https://github.com/o/r/issues/7\n',
+  });
+  assert.equal(main(['issue'], { GITHUB_REPOSITORY: 'o/r' }, gh, new Date('2026-12-10T00:00:00Z')), 0);
+  assert.equal(calls.filter((args) => args[0] === 'issue' && args[1] === 'create').length, 1);
+  assert.equal(bodies.length, 1);
+  assert.ok(bodies[0].includes('`vendor/brand`'));
+  assert.ok(!bodies[0].includes('vendor/vc64web'));
 });

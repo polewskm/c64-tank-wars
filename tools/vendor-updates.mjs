@@ -2,14 +2,16 @@
 // SPDX-License-Identifier: MIT
 
 // Finds out whether the upstreams of the vendored emulator and ROMs have newer commits than the ones tools/vendor.mjs
-// pins (ADR-1007, ADR-1008). Dependabot reads no vendored copy, so a weekly workflow runs this check.
+// pins (ADR-1007, ADR-1008). It also compares the NCode Brand release vendor/brand/brand.lock.json pins with its
+// newest release at least three days old (ADR-1012). Dependabot reads no vendored copy, so a weekly workflow runs
+// this check.
 //
 // Usage:
 //   node tools/vendor-updates.mjs check   prints each pin and its upstream's newest commit, and files nothing
 //   node tools/vendor-updates.mjs issue   also opens, updates or closes the vendor-update issue in GITHUB_REPOSITORY
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -233,7 +235,7 @@ const runGh = (args) => execFileSync('gh', args, { encoding: 'utf8' });
 
 // Runs a command: it prints each pin against its upstream's newest commit, and for issue it also syncs the issue. It
 // returns the exit code.
-export function main(argv, env = process.env, gh = runGh) {
+export function main(argv, env = process.env, gh = runGh, now = new Date()) {
   if (argv.length !== 1 || (argv[0] !== 'check' && argv[0] !== 'issue')) {
     console.error('Usage: node tools/vendor-updates.mjs check | issue');
     return 1;
@@ -245,6 +247,8 @@ export function main(argv, env = process.env, gh = runGh) {
   const pins = pinnedCommits();
   const newest = new Map(pins.map((pin) => [pin.repository, newestCommit(pin.repository, gh)]));
   const moved = movedUpstreams(pins, newest);
+  const brand = pinnedRelease(readFileSync(join(import.meta.dirname, '..', BRAND_LOCK), 'utf8'));
+  const release = releaseUpdate(brand, publishedReleases(brand.repository, gh), now);
   for (const { folder, repository, commit } of pins) {
     const latest = newest.get(repository);
     if (latest.sha === commit) {
@@ -253,10 +257,15 @@ export function main(argv, env = process.env, gh = runGh) {
       console.log(`${folder}: ${repository} is at ${latest.sha.slice(0, 7)} from ${latest.date.slice(0, 10)}; the pin is ${commit.slice(0, 7)}`);
     }
   }
+  if (release === null) {
+    console.log(`${brand.folder}: ${brand.repository} has no release at least ${COOLDOWN_DAYS} days old newer than the pinned ${brand.version}`);
+  } else {
+    console.log(`${brand.folder}: ${brand.repository} has release ${release.newest} from ${release.date.slice(0, 10)}; the lock pins ${brand.version}`);
+  }
   if (command === 'check') {
     return 0;
   }
-  const { action, number } = syncIssue(env.GITHUB_REPOSITORY, moved, gh);
+  const { action, number } = syncIssue(env.GITHUB_REPOSITORY, moved, gh, release);
   switch (action) {
     case 'opened':
       console.log(`Opened #${number}: ${ISSUE_TITLE}.`);
