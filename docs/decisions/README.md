@@ -79,3 +79,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1011](1011-the-sites-vc64web-page-stays-on-the-site-and-the-games-page-takes-the-visitors-roms.md) | The site's vc64web page stays on the site, and the game's page takes the visitor's ROMs (amends 1007, 1008) | Accepted |
 | [1012](1012-the-web-versions-page-is-typescript-react-and-mui-themed-with-ncode-brand.md) | The web version's page is TypeScript, React and MUI, themed with NCode Brand | Accepted |
 | [1013](1013-the-site-is-served-at-the-root-of-its-custom-domain.md) | The site is served at the root of its custom domain (amends 1009) | Accepted |
+| [1014](1014-the-page-steers-joystick-port-2-from-its-own-gamepad-and-touch-controls.md) | The page steers joystick port 2 from its own gamepad and touch controls | Accepted |
