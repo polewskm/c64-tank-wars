@@ -15,5 +15,9 @@ button, RETURN or SPACE fire.
   on the same path.
 - At 45 degrees and power 76, either player hits the other.
 
-Build it with `./build/build.ps1 -Iteration v1`, then play `artifacts/v1/tankwars.d64`. The
-[design](../../docs/designs/game-design.md) has the details.
+The disk starts with a menu, [menu/menu.bas](menu/menu.bas), in BASIC V2: `LOAD"*",8` and `RUN`, or autostarting the
+disk, show it. Pick a version with a joystick in either port or the cursor keys, then fire, RETURN or SPACE, and it
+loads and runs.
+
+Build it with `./build/build.ps1 -Iteration v1`, then autostart `artifacts/v1/tankwars.d64` and pick a version from its
+menu. The [design](../../docs/designs/game-design.md) has the details.

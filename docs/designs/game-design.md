@@ -115,13 +115,23 @@ while it is pushed the keyboard is ignored and its buffer emptied, which stops i
 
 ### Build and release
 
-Each iteration is a major version with a folder of its own, `src/v<major>`, holding its `basic/tankwars.bas`
-and `asm/tankwars.asm` ([D6](#decisions)); fixes and small additions are patch and minor releases made in place.
-`./build/build.ps1` builds every folder into `artifacts/<folder>/`: 64tass assembles `tankwars.prg`,
-`tools/basic-tokenize.mjs` tokenizes `tankwars-basic.prg`, and `tools/d64-write.mjs` writes both to `tankwars.d64`
-([D2](#decisions)). CI runs it on every pull request; each GitHub release carries the three files built from the folder
-that holds its version, which `tools/iterations.mjs <version>` names. Then `tools/release-links.mjs` points each
-relative link in the release's notes at its file at the release's tag, so the links work on the release page.
+Each iteration is a major version with a folder of its own, `src/v<major>`, holding its `basic/tankwars.bas`,
+`asm/tankwars.asm` and `menu/menu.bas` ([D6](#decisions)); fixes and small additions are patch and minor releases made
+in place. `./build/build.ps1` builds every folder into `artifacts/<folder>/`: 64tass assembles `tankwars.prg`,
+`tools/basic-tokenize.mjs` tokenizes `tankwars-basic.prg` and the menu's `menu.prg`, and
+`tools/d64-write.mjs` writes the three to `tankwars.d64`, the menu first ([D2](#decisions)). CI runs it on every pull
+request; each GitHub release carries the three files built from the folder that holds its version, which
+`tools/iterations.mjs <version>` names. Then `tools/release-links.mjs` points each relative link in the release's notes
+at its file at the release's tag, so the links work on the release page.
+
+The disk's first file, `MENU`, is a BASIC V2 menu ([D10](#decisions)), so `LOAD"*",8` and `RUN`, or an emulator's
+autostart, show the title, the folder's version, such as `v1`, and the disk's two programs. Up and down move its marker
+and fire picks, on a joystick in either port or on the keys (cursor up and down, RETURN or SPACE), as in the game's
+[controls](#controls). While the joystick in port 1 is pushed the keyboard is ignored and its buffer emptied, and
+because pushing it can also switch the character set, the menu locks SHIFT and C= from switching it and leaves them
+locked for the game. Once both joysticks are let go, the menu prints `LOAD"<name>",8` on row 2 and `RUN` on row 7, puts
+two RETURNs in the keyboard buffer and ends: BASIC's direct mode loads the program with its own pointers and runs it.
+The menu needs Commodore's ROMs ([D8](#decisions)).
 
 `./build/build.ps1` also writes the web version into `artifacts/site/` with `tools/site-build.mjs`: each version
 folder's page at `<folder>/`, with its `tankwars.prg`, `tankwars-basic.prg` and `tankwars.d64`, the newest

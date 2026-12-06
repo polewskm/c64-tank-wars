@@ -16,6 +16,7 @@ const root = join(import.meta.dirname, '..');
 for (const { name } of listIterations(root)) {
   const asmSource = join(root, 'src', name, 'asm/tankwars.asm');
   const basicSource = join(root, 'src', name, 'basic/tankwars.bas');
+  const menuSource = join(root, 'src', name, 'menu/menu.bas');
   const artifact = (file) => {
     const path = join(root, 'artifacts', name, file);
     assert.ok(existsSync(path), `artifacts/${name}/${file} is missing: run ./build/build.ps1 first`);
@@ -33,10 +34,25 @@ for (const { name } of listIterations(root)) {
     assert.deepEqual(artifact('tankwars-basic.prg'), tokenize(readFileSync(basicSource, 'utf8')));
   });
 
-  test(`${name}: the disk holds each program, the assembly one first`, () => {
+  test(`${name}: the menu is the tokenized listing`, { skip: !existsSync(menuSource) }, () => {
+    assert.deepEqual(artifact('menu.prg'), tokenize(readFileSync(menuSource, 'utf8')));
+  });
+
+  test(`${name}: the menu names its version and loads each program on the disk`, { skip: !existsSync(menuSource) }, () => {
+    const listing = readFileSync(menuSource, 'utf8');
+    assert.ok(listing.includes(`c64 tank wars ${name}"`), `the menu's title doesn't name the version ${name}`);
+    for (const file of readD64(artifact('tankwars.d64')).files) {
+      if (file.name === 'MENU') continue;
+      const loaded = `"${file.name.toLowerCase()}"`;
+      assert.ok(listing.includes(loaded), `the menu doesn't name the disk's program ${loaded}`);
+    }
+  });
+
+  test(`${name}: the disk holds the menu first, then each program, the assembly one first`, () => {
     const disk = readD64(artifact('tankwars.d64'));
     assert.equal(disk.name, `TANK WARS ${name.toUpperCase()}`);
     const expected = [];
+    if (existsSync(menuSource)) expected.push(['MENU', artifact('menu.prg')]);
     if (existsSync(asmSource)) expected.push(['TANK WARS', artifact('tankwars.prg')]);
     if (existsSync(basicSource)) expected.push(['TANK WARS BASIC', artifact('tankwars-basic.prg')]);
     assert.deepEqual(disk.files.map((f) => [f.name, f.data]), expected);
