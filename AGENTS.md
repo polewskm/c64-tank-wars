@@ -64,6 +64,12 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   template's Epic and Story type names where they would fail.
 - **Tooling** is Node.js ES modules using only Node's built-in modules (`tools/*.mjs`), with PowerShell 7.6 or later as glue
   (`build/*.ps1`); never Python ([ADR-1001](docs/decisions/1001-64tass-and-nodejs-build-every-program-and-disk.md)).
+- **The web page.** `web/` holds the one page every version folder shares: a TypeScript, React and MUI package of
+  its own, pinned exactly in `web/package.json` and `web/pnpm-lock.yaml` and installed with pnpm 10
+  ([ADR-1012](docs/decisions/1012-the-web-versions-page-is-typescript-react-and-mui-themed-with-ncode-brand.md)).
+  Change the page in `web/index.html` and `web/src/`: `./build/build.ps1` builds it into `artifacts/web/`,
+  `./build/test.ps1` type-checks, lints and tests it, and `tools/site-build.mjs` writes each version's page on the
+  site from it.
 - **PowerShell.** Write `${env:NAME}:` where a colon follows an environment variable: PowerShell reads `$env:NAME:`
   as one drive-qualified name and prints nothing, and `tools/pages-workflow.test.mjs` fails on it in any workflow.
   `Select-String` matches without regard to case by default, so a check for a name uses `-CaseSensitive` and `\b`,
