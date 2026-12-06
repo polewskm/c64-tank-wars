@@ -222,7 +222,8 @@ rows below move down one, the last falling off, a blank row opens and joins the 
 cursor is at column 40, on the line's second row. On the bottom row the screen scrolls up one instead, and the new
 bottom row joins the line. After a character at column 79 the cursor goes to the start of the next row, which
 begins a new logical line, scrolling from the bottom row. Only a printed character makes a line longer: cursor
-right never does.
+right never does. RETURN on that new line returns it alone, so a typed line of 80 characters is entered with cursor
+left, which goes back to its column 79, and then RETURN.
 
 **Control bytes** act when `$D4` and `$D8` are both 0. In quote mode only `$0D`, `$8D` and `$14` act; while `$D8`
 is not 0 only `$0D` and `$8D` do. A control byte that doesn't act prints as a reversed character: `$00`-`$1F` as
