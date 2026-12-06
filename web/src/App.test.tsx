@@ -15,6 +15,7 @@ afterEach(() => {
   cleanup();
   scrollIntoView.mockClear();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const config = readPageConfig({
@@ -199,6 +200,20 @@ test('on a touch screen, the header shows the title without the photo', async ()
   await emulatorFrame();
   expect(screen.getByRole('heading', { level: 1, name: 'C64 Tank Wars v1' })).toBeTruthy();
   expect(screen.queryByRole('img', { name: 'A Commodore 64 home computer' })).toBeNull();
+});
+
+test('without a touch screen, the screen fits the window below where it starts', async () => {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 321 } as DOMRect);
+  render(<App config={config} storage={null} fetchBytes={fakeFetch().fetchBytes} />);
+  const area = (await emulatorFrame()).parentElement as HTMLElement;
+  await waitFor(() => expect(area.style.getPropertyValue('--screen-top')).toBe('321px'));
+});
+
+test('on a touch screen, the screen is sized by the whole window', async () => {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 321 } as DOMRect);
+  render(<App config={config} storage={null} fetchBytes={fakeFetch().fetchBytes} touch />);
+  const area = (await emulatorFrame()).parentElement as HTMLElement;
+  await waitFor(() => expect(area.style.getPropertyValue('--screen-top')).toBe('0px'));
 });
 
 test('a gamepad steers port 2 once the emulator plays', async () => {

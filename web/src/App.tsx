@@ -20,7 +20,7 @@ import {
   Typography,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import ncodeMark from '../../vendor/brand/logo/ncode/mark/ncode-mark-auto.svg';
 import drivePhoto from '../../vendor/imagery/commodore-1541.jpg';
 import computerPhoto from '../../vendor/imagery/commodore-64.jpg';
@@ -61,7 +61,7 @@ const Screen = styled('iframe')({
   gridArea: 'screen',
   justifySelf: 'center',
   display: 'block',
-  width: 'min(100%, calc((100dvh - 16px) * 320 / 212))',
+  width: 'min(100%, max(320px, calc((100dvh - var(--screen-top, 0px) - 16px) * 320 / 212)))',
   aspectRatio: '320 / 212',
   border: 0,
   backgroundColor: '#000',
@@ -83,6 +83,7 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
   const [commodore, setCommodore] = useState(false);
   const [running, setRunning] = useState<Running | null>(null);
   const [playingId, setPlayingId] = useState<number | null>(null);
+  const [screenTop, setScreenTop] = useState<number | null>(null);
   const [status, setStatus] = useState('');
   const [picked, setPicked] = useState<Partial<Record<RomKey, File>>>({});
   const frame = useRef<HTMLIFrameElement>(null);
@@ -206,6 +207,23 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
     return () => turned.removeEventListener('change', fit);
   }, [touch, playingId]);
 
+  // Without a touch screen, notes where the play area starts on the page, so the screen's width keeps all of it in the
+  // window below the header, and notes it again whenever the page changes size.
+  useLayoutEffect(() => {
+    const area = playArea.current;
+    if (touch || !running || !area) {
+      return;
+    }
+    const measure = () => setScreenTop(Math.round(area.getBoundingClientRect().top + window.scrollY));
+    measure();
+    if (typeof ResizeObserver !== 'function') {
+      return;
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    return () => observer.disconnect();
+  }, [touch, running]);
+
   const pick = (program: Program) => {
     if (openRoms) {
       void play(program, commodore ? {} : openRoms);
@@ -301,6 +319,7 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
         {running && (
           <Box
             ref={playArea}
+            style={{ '--screen-top': touch || screenTop === null ? '0px' : `${screenTop}px` } as CSSProperties}
             sx={{
               display: 'grid',
               gap: 2,
