@@ -13,7 +13,7 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Each source: the folder it fills, the repository and commit it comes from, which of the commit's paths to take,
@@ -85,6 +85,21 @@ function folders() {
   return [...new Set(SOURCES.map((source) => source.folder))];
 }
 
+// Where a downloaded file goes: root/<folder>/<name>. The name comes from GitHub's answer, so one that is empty,
+// holds a backslash or a colon, has an empty, "." or ".." segment, or would land outside root/<folder> is refused.
+export function vendoredFile(root, folder, name) {
+  const segments = name.split('/');
+  if (name === '' || /[\\:]/.test(name) || segments.some((segment) => ['', '.', '..'].includes(segment))) {
+    throw new Error(`refusing the vendored path "${name}"`);
+  }
+  const dir = resolve(root, folder);
+  const file = resolve(dir, ...segments);
+  if (!file.startsWith(dir + sep)) {
+    throw new Error(`refusing the vendored path "${name}": it leaves ${folder}`);
+  }
+  return file;
+}
+
 function sourcesOf(folder) {
   return SOURCES.filter((source) => source.folder === folder);
 }
@@ -133,7 +148,7 @@ export async function fetchVendored(root) {
         throw new Error(`${repository}/${entry.path} at ${commit} doesn't match its blob hash ${entry.sha}`);
       }
       const name = source.rename(entry.path);
-      const file = join(root, folder, ...name.split('/'));
+      const file = vendoredFile(root, folder, name);
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, bytes);
       hashes.get(folder)[name] = entry.sha;
