@@ -30,7 +30,7 @@ versions, and each program on its own as a `.prg`.
   version with a joystick in either port or the cursor keys, then fire, RETURN or SPACE.
 - **From the disk, on any C64:** `LOAD"*",8` then `RUN` shows the menu; or `LOAD"TANK WARS",8,1` then `RUN` for the assembly version, `LOAD"TANK WARS BASIC",8`
   then `RUN` for BASIC (it takes a few seconds to draw its tanks).
-- **C64 Ultimate:** copy the `.d64` or a `.prg` to a USB stick and run it from the Ultimate's menu.
+- **C64 Ultimate:** copy the `.d64` or a `.prg` to a USB stick and run it from the Ultimate's menu, or send it over the network with `node tools/ultimate.mjs`, as [Send a Build to a C64 Ultimate](#send-a-build-to-a-c64-ultimate) says.
 - **Web emulators** that load a `.prg` or `.d64` from your computer run it too, and so do those that load one from an
   address: the site serves each version's files beside its page, such as <https://c64.ncode.io/v1/tankwars.d64>, to a
   page on any site.
@@ -69,7 +69,26 @@ Run from the repository root in PowerShell 7.6 or later:
 | Build | `./build/build.ps1` |
 | Test | `./build/test.ps1` |
 | Preview the web version | `./build/build.ps1`, then `node tools/serve.mjs` |
+| Send a build to a C64 Ultimate | `node tools/ultimate.mjs artifacts/v1/tankwars.d64 <host>` |
 | Format the page's code | `pnpm --dir web format` |
+
+### Send a Build to a C64 Ultimate
+
+`node tools/ultimate.mjs <file> [host]` sends a `.prg` or a `.d64` to a C64 Ultimate, or another Ultimate whose firmware has the REST API (3.11 or later), over the network and starts it:
+
+- A `.prg`, such as `artifacts/v1/tankwars.prg`, starts at once.
+- A `.d64`, such as `artifacts/v1/tankwars.d64`, is mounted on drive A and its first program, the menu, starts. Drive A must be on and be device 8, as the Ultimate's Drive A Settings have it by default, because the menu loads the version you pick from device 8.
+
+The host is the Ultimate's name or address, such as `192.168.1.64`, with its port when it isn't 80: pass it as the second argument, or set `C64_ULTIMATE_HOST`. The Web Remote Control Service in the Ultimate's network settings must be on, as it is by default.
+
+When the Ultimate has a Network Password (firmware 3.12 or later), put it in `C64_ULTIMATE_PASSWORD`. The tool reads it only from there, never from an argument, so it stays out of your shell's history; it sends it only as the `X-Password` header and never prints it. In PowerShell, `Read-Host -MaskInput` keeps it off the screen too:
+
+```powershell
+$env:C64_ULTIMATE_PASSWORD = Read-Host -MaskInput 'Network Password'
+node tools/ultimate.mjs artifacts/v1/tankwars.d64 192.168.1.64
+```
+
+The repository stores no host or password. The REST API is plain HTTP, so the password crosses your network unencrypted: send builds only on a network you trust. The tool has been tested against the API's documentation and a local fake of it only, not yet on a real C64 Ultimate.
 
 ## AI-Assisted Workflow
 
