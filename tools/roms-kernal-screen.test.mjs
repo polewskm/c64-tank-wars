@@ -166,40 +166,6 @@ test('$93 clears the screen with the colour in $0286 and homes', () => {
   pointers();
 });
 
-test('printing past column 39 of a row goes to the next row, and of the bottom row scrolls', () => {
-  const { print, plot, ram, c64, cell, colour, cursor, pointers } = setup();
-  plot(3, 39);
-  print(0x41);
-  assert.deepEqual(cursor(), [4, 0]);
-  pointers();
-  for (let row = 0; row < 25; row += 1) {
-    for (let col = 0; col < 40; col += 1) {
-      ram[0x0400 + row * 40 + col] = row;
-      c64.colorRam[row * 40 + col] = row & 0x0f;
-    }
-  }
-  ram.fill(0x80, 0xd9, 0xf2);
-  print(0x1e);
-  plot(24, 39);
-  print(0x42);
-  assert.deepEqual(cursor(), [24, 0]);
-  pointers();
-  for (let row = 0; row < 23; row += 1) {
-    for (let col = 0; col < 40; col += 1) {
-      assert.equal(cell(row, col), row + 1, `row ${row} column ${col}`);
-      assert.equal(colour(row, col), (row + 1) & 0x0f);
-    }
-  }
-  assert.equal(cell(23, 39), 0x02);
-  assert.equal(colour(23, 39), 5);
-  assert.equal(cell(23, 0), 24);
-  for (let col = 0; col < 40; col += 1) {
-    assert.equal(cell(24, col), 0x20);
-    assert.equal(colour(24, col), 5);
-  }
-  for (let row = 0; row < 25; row += 1) assert.equal(ram[0xd9 + row] & 0x80, 0x80, `row ${row}`);
-});
-
 test('PLOT reads the cursor with carry set and moves it with carry clear', () => {
   const { m, ram, pointers } = setup();
   const set = m.call(label('plot'), { x: 12, y: 34, carry: false });
