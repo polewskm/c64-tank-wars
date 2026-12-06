@@ -26,7 +26,7 @@ Once in each clone, run `git config core.hooksPath .githooks`. It turns on `.git
 | Test | `./build/test.ps1` |
 | Format the page's code | `pnpm --dir web format` |
 
-CI runs the same commands on every pull request.
+CI runs the same commands on every pull request, and keeps what they build for 30 days as two artifacts of its run: `c64-tank-wars`, every version folder's programs and disk, and `c64-tank-wars-site`, the web version. To try a pull request's web version, download `c64-tank-wars-site` into a clone's empty `artifacts/site/`, such as with `gh run download <run id> --name c64-tank-wars-site --dir artifacts/site`, then run `node tools/serve.mjs` and open <http://127.0.0.1:8064/>: the page needs a web server, not a file opened from disk.
 
 ## Make a Change
 
