@@ -5,8 +5,8 @@ sets of 256 characters of 8 by 8 pixels, drawn for this project.
 
 ## The File
 
-`roms/chargen/glyphs.txt` holds the drawings. A line that begins with `;` is a comment. Each character is a header
-line and eight rows:
+`roms/chargen/glyphs.txt` holds the drawings. A line that begins with `;` is a comment, and an empty line between
+two characters is skipped. Each character is a header line and eight rows:
 
 ```text
 = 1 00 @
@@ -31,8 +31,9 @@ is eight characters, `.` for the background and `#` for a pixel, the leftmost fi
 - Set 2 is set 1 with these changes: codes `01` to `1A` are the lower-case letters, which the file draws as set 2;
   codes `41` to `5A` are set 1's codes `01` to `1A`, the upper-case letters; and the file may draw any other code
   of set 2 again.
-- The tool fails on a row that isn't eight `.` or `#`, a code drawn twice, a set 1 code that is neither drawn nor
-  generated, or a missing lower-case letter.
+- The tool fails on a header that isn't as above, a character with fewer than eight rows, a row that isn't eight
+  `.` or `#`, a code drawn twice in one set, a set 1 drawing of a generated character, a set 1 code that is
+  neither drawn nor generated, or a missing lower-case letter.
 
 The first three bytes of the ROM, the top rows of `@`, are `$00 $3C $66`, as drawn above: emulators know a
 character ROM by them.
@@ -49,9 +50,10 @@ Screen codes of set 1:
 | `20`-`3F` | The ASCII characters space to `?` |
 | `40`-`7F` | [Graphics](#graphics) |
 
-Letters and digits are five or six pixels wide and seven high, in columns 1 to 6 and rows 0 to 6 or 1 to 7, so
-neighbours never touch; strokes are two pixels wide where the shape allows, as a television needs. `0` differs
-from `O`, and `1` from `I` and `l`.
+Letters and digits are at most six pixels wide and seven high, in columns 1 to 6 and rows 0 to 6: column 0,
+column 7 and row 7 stay empty, so neighbours never touch, except that a lower-case letter's descender uses row 7.
+Strokes are two pixels wide where the shape allows, as a television needs. `0` differs from `O`, and `1` from `I`
+and `l`.
 
 ## Graphics
 
