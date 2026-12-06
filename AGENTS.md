@@ -64,6 +64,14 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   template's Epic and Story type names where they would fail.
 - **Tooling** is Node.js ES modules using only Node's built-in modules (`tools/*.mjs`), with PowerShell 7.6 or later as glue
   (`build/*.ps1`); never Python ([ADR-1001](docs/decisions/1001-64tass-and-nodejs-build-every-program-and-disk.md)).
+- **PowerShell.** Write `${env:NAME}:` where a colon follows an environment variable: PowerShell reads `$env:NAME:`
+  as one drive-qualified name and prints nothing, and `tools/pages-workflow.test.mjs` fails on it in any workflow.
+  `Select-String` matches without regard to case by default, so a check for a name uses `-CaseSensitive` and `\b`,
+  not a trailing space.
+- **Built in GitHub Actions.** Everything a release ships is built by GitHub Actions from this repository, and no
+  build, release or story needs a machine at hand: a C64 Ultimate plays a release's `.d64` or `.prg` from a USB
+  stick, so nothing sends builds to one ([#26](https://github.com/polewskm/c64-tank-wars/issues/26), closed as not
+  planned).
 - **BASIC listings** are petcat-style text: lower-case keywords, `{codes}` inside strings, one numbered line per line,
   each line at most 80 characters as `LIST` shows it, so it can be edited on a real C64.
 - **Assembly** is 64tass syntax. Guard each memory region's end with `.cerror`, and keep the memory map in the design

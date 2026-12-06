@@ -21,7 +21,8 @@ each a release.
 - **G3.** One or two human players, or the computer against either, with computer against computer as a demo.
 - **G4.** Angle and power are the controls, with the joystick in either port or the keyboard ([D4](#decisions)).
 - **G5.** Terrain, wind and later weather are settings chosen on the setup screen.
-- **G6.** It runs on VICE, on web emulators that take a `.prg` or `.d64`, and on the C64 Ultimate.
+- **G6.** It runs on VICE, on web emulators that take a `.prg` or `.d64`, and on the C64 Ultimate:
+  [README.md](../../README.md#play-it) says how on each.
 - **G7.** Anyone can rebuild every release from this repository with 64tass and Node.js.
 
 Non-goals: copying the original's code, graphics or text (this is a tribute, not a port); fast loaders, cartridges or
@@ -237,7 +238,12 @@ owner ([D12](#decisions)).
 - **Q2.** How the computer aims in BASIC, where simulating every candidate shot is slow: a closed-form solution
   corrected by its last miss is the candidate. Decided with [#5](https://github.com/polewskm/c64-tank-wars/issues/5).
 - **Q3.** Which web emulators load a `.d64` reliably enough to link from a release. Decided with
-  [#9](https://github.com/polewskm/c64-tank-wars/issues/9).
+  [#9](https://github.com/polewskm/c64-tank-wars/issues/9): neither web emulator tried opens the disk from a link
+  without Commodore's ROMs. C64 Online brings its own ROMs and starts the disk's menu, from a file picked on your
+  computer; VirtualC64 Web opens a file from a link, but asks for Commodore's ROMs before it loads a disk. So a
+  release's notes link its version's page on the site ([D9](#decisions)), and [README.md](../../README.md#play-it)
+  gives each emulator's steps, VirtualC64 Web's link to the assembly version, and where each way was tried
+  ([#27](https://github.com/polewskm/c64-tank-wars/issues/27)).
 
 ## Rollout and Phases
 
@@ -251,7 +257,7 @@ Each phase is an epic, a major version and a folder in [src/](../../src/README.m
 5. [#6](https://github.com/polewskm/c64-tank-wars/issues/6) Sound (v5.0.0).
 6. [#7](https://github.com/polewskm/c64-tank-wars/issues/7) Weather (v6.0.0).
 7. [#8](https://github.com/polewskm/c64-tank-wars/issues/8) XC=BASIC version.
-8. [#9](https://github.com/polewskm/c64-tank-wars/issues/9) Play anywhere: disk menu, web emulators, the C64 Ultimate.
+8. [#9](https://github.com/polewskm/c64-tank-wars/issues/9) Play anywhere: the web version, disk menu, web emulators, the C64 Ultimate.
 9. [#10](https://github.com/polewskm/c64-tank-wars/issues/10) Weapons, money and more players.
 
 ## References
