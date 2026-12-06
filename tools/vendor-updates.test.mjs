@@ -1,0 +1,240 @@
+// Copyright © Marcin Polewski
+// SPDX-License-Identifier: MIT
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { SOURCES } from './vendor.mjs';
+import { CLOSE_COMMENT, WATCHED, issueBody, main, movedUpstreams, newestCommit, pinnedCommits, readyOn, syncIssue } from './vendor-updates.mjs';
+
+// A fake gh: answers each call from answers, keyed by its first two arguments, such as 'issue list' (a string, or a
+// function of the args), records every call's args, and reads the file each --body-file names into bodies.
+function fakeGh(answers) {
+  const calls = [];
+  const bodies = [];
+  const gh = (args) => {
+    calls.push(args);
+    const at = args.indexOf('--body-file');
+    if (at !== -1) bodies.push(readFileSync(args[at + 1], 'utf8'));
+    const answer = answers[`${args[0]} ${args[1]}`];
+    return typeof answer === 'function' ? answer(args) : (answer ?? '');
+  };
+  return { gh, calls, bodies };
+}
+
+const pins = [
+  { folder: 'vendor/a', repository: 'o/a', commit: 'a1' },
+  { folder: 'vendor/b', repository: 'o/b', commit: 'b1' },
+];
+
+test('pinnedCommits reads the commits tools/vendor.mjs pins for the emulator and the ROMs', () => {
+  const expected = WATCHED.map((repository) => {
+    const { folder, commit } = SOURCES.find((source) => source.repository === repository);
+    return { folder, repository, commit };
+  });
+  assert.equal(expected.length, 2);
+  assert.deepEqual(pinnedCommits(), expected);
+});
+
+test('pinnedCommits refuses a repository tools/vendor.mjs does not pin', () => {
+  assert.throws(() => pinnedCommits(SOURCES, ['o/r']), /pins no o\/r/);
+});
+
+test('movedUpstreams lists only the upstreams whose newest commit differs from the pin', () => {
+  const newest = new Map([
+    ['o/a', { sha: 'a1', date: '2026-01-01T00:00:00Z' }],
+    ['o/b', { sha: 'b2', date: '2026-02-03T04:05:06Z' }],
+  ]);
+  assert.deepEqual(movedUpstreams(pins, newest), [
+    { folder: 'vendor/b', repository: 'o/b', pinned: 'b1', newest: 'b2', date: '2026-02-03T04:05:06Z' },
+  ]);
+  assert.deepEqual(movedUpstreams(pins, new Map([
+    ['o/a', { sha: 'a1', date: '2026-01-01T00:00:00Z' }],
+    ['o/b', { sha: 'b1', date: '2026-01-01T00:00:00Z' }],
+  ])), []);
+});
+
+test('movedUpstreams refuses a pin with no newest commit', () => {
+  const newest = new Map([['o/a', { sha: 'a1', date: '2026-01-01T00:00:00Z' }]]);
+  assert.throws(() => movedUpstreams(pins, newest), /no newest commit for o\/b/);
+});
+
+test('newestCommit asks gh for the default branch\'s newest commit', () => {
+  const sha = 'abcdef0' + '1'.repeat(33);
+  const { gh, calls } = fakeGh({ 'api repos/o/a/commits/HEAD': JSON.stringify({ sha, date: '2026-12-01T10:00:00Z' }) });
+  assert.deepEqual(newestCommit('o/a', gh), { sha, date: '2026-12-01T10:00:00Z' });
+  assert.deepEqual(calls, [['api', 'repos/o/a/commits/HEAD', '--jq', '{sha: .sha, date: .commit.committer.date}']]);
+});
+
+test('newestCommit refuses an answer without a commit SHA and date', () => {
+  const { gh } = fakeGh({ 'api repos/o/a/commits/HEAD': '{"sha":"x","date":null}' });
+  assert.throws(() => newestCommit('o/a', gh), /no commit SHA and date/);
+});
+
+test('readyOn is the day three days after the commit, in UTC', () => {
+  assert.equal(readyOn('2026-12-01T23:30:00Z'), '2026-12-04');
+});
+
+test('issueBody lists each moved upstream with its compare link and the day it can be taken', () => {
+  const moved = [{
+    folder: 'vendor/vc64web',
+    repository: 'vc64web/vc64web.github.io',
+    pinned: '3fd3ee2055d5a97dc6055817d09a24ccf9200e8e',
+    newest: 'abcdef0' + '1'.repeat(33),
+    date: '2026-12-01T10:00:00Z',
+  }];
+  const expected = [
+    'An upstream of a vendored folder has a newer commit than the one `tools/vendor.mjs` pins. Dependabot reads no vendored copy, so the vendor-updates workflow compares each pin with its upstream\'s newest commit every Monday (ADR-1007, ADR-1008).',
+    '',
+    '- `vendor/vc64web`: vc64web/vc64web.github.io is at `abcdef0`, committed 2026-12-01, and the pin is `3fd3ee2`: <https://github.com/vc64web/vc64web.github.io/compare/3fd3ee2055d5a97dc6055817d09a24ccf9200e8e...abcdef0111111111111111111111111111111111>. It can be taken from 2026-12-04, 3 days after its commit.',
+    '',
+    'To update a folder, once its new commit is 3 days old (the template\'s ADR-0009):',
+    '',
+    '1. Set the source\'s `commit` in `SOURCES` in `tools/vendor.mjs` to the new commit; for `vendor/vc64web`, also set the `vc64web/virtualc64web` commit its build came from.',
+    '2. Run `node tools/vendor.mjs fetch`, and name the new commits and their dates in the folder\'s `README.md`.',
+    '3. Run `./build/build.ps1` and `./build/test.ps1`, and play both versions in a browser before the update lands.',
+    '',
+    'The vendor-updates workflow rewrites this issue each week while a pin is behind, and closes it once every pin is current.',
+  ].join('\n') + '\n';
+  assert.equal(issueBody(moved), expected);
+});
+
+test('issueBody puts one bullet per moved upstream, in order', () => {
+  const moved = [
+    { folder: 'vendor/vc64web', repository: 'o/a', pinned: 'a1'.repeat(20), newest: 'a2'.repeat(20), date: '2026-12-01T10:00:00Z' },
+    { folder: 'vendor/open-roms', repository: 'o/b', pinned: 'b1'.repeat(20), newest: 'b2'.repeat(20), date: '2026-12-02T10:00:00Z' },
+  ];
+  const bullets = issueBody(moved).split('\n').filter((line) => line.startsWith('- `'));
+  assert.equal(bullets.length, 2);
+  assert.match(bullets[0], /^- `vendor\/vc64web`/);
+  assert.match(bullets[1], /^- `vendor\/open-roms`/);
+});
+
+const romsMoved = [{
+  folder: 'vendor/open-roms',
+  repository: 'MEGA65/open-roms',
+  pinned: 'c1'.repeat(20),
+  newest: 'd2'.repeat(20),
+  date: '2026-12-02T10:00:00Z',
+}];
+
+test('syncIssue opens an issue with its label and the type Task when none is open', () => {
+  const { gh, calls, bodies } = fakeGh({
+    'issue list': '[]',
+    'label list': '[]',
+    'issue create': 'https://github.com/o/r/issues/7\n',
+  });
+  assert.deepEqual(syncIssue('o/r', romsMoved, gh), { action: 'opened', number: 7 });
+  assert.deepEqual(calls.map((args) => `${args[0]} ${args[1]}`), ['issue list', 'label list', 'label create', 'issue create', 'api -X']);
+  assert.equal(bodies[0], issueBody(romsMoved));
+});
+
+test('syncIssue opens the issue even when GitHub refuses its type', (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const { gh, calls } = fakeGh({
+    'issue list': '[]',
+    'label list': '[{"name":"vendor-update"}]',
+    'issue create': 'https://github.com/o/r/issues/7\n',
+    'api -X': () => { throw new Error('Validation Failed'); },
+  });
+  assert.deepEqual(syncIssue('o/r', romsMoved, gh), { action: 'opened', number: 7 });
+  assert.deepEqual(calls.map((args) => `${args[0]} ${args[1]}`), ['issue list', 'label list', 'issue create', 'api -X']);
+  assert.equal(warn.mock.callCount(), 1);
+});
+
+test('syncIssue edits the oldest open issue when its text is out of date', () => {
+  const { gh, calls, bodies } = fakeGh({
+    'issue list': JSON.stringify([
+      { number: 9, title: 'Old', body: 'old' },
+      { number: 4, title: 'Old', body: 'old' },
+    ]),
+  });
+  assert.deepEqual(syncIssue('o/r', romsMoved, gh), { action: 'updated', number: 4 });
+  const edit = calls.find((args) => args[0] === 'issue' && args[1] === 'edit');
+  assert.equal(edit[2], '4');
+  assert.equal(bodies[0], issueBody(romsMoved));
+});
+
+test('syncIssue leaves an issue that already says the same alone', () => {
+  const { gh, calls } = fakeGh({
+    'issue list': JSON.stringify([{ number: 4, title: 'Update the vendored emulator and ROMs', body: issueBody(romsMoved) }]),
+  });
+  assert.deepEqual(syncIssue('o/r', romsMoved, gh), { action: 'unchanged', number: 4 });
+  assert.deepEqual(calls.map((args) => `${args[0]} ${args[1]}`), ['issue list']);
+});
+
+test('syncIssue refuses a repository that is not owner/repo', () => {
+  const { gh, calls } = fakeGh({});
+  assert.throws(() => syncIssue('not a repo', romsMoved, gh), /isn't a repository such as owner\/repo/);
+  assert.deepEqual(calls, []);
+});
+
+test('syncIssue closes every open issue once every pin is current', () => {
+  const { gh, calls } = fakeGh({
+    'issue list': JSON.stringify([
+      { number: 5, title: 'Update the vendored emulator and ROMs', body: 'x' },
+      { number: 3, title: 'Update the vendored emulator and ROMs', body: 'x' },
+    ]),
+  });
+  assert.deepEqual(syncIssue('o/r', [], gh), { action: 'closed', number: 3 });
+  const closes = calls.filter((args) => args[0] === 'issue' && args[1] === 'close');
+  assert.deepEqual(closes.map((args) => args[2]), ['3', '5']);
+  assert.deepEqual(closes[0], ['issue', 'close', '3', '--repo', 'o/r', '--comment', CLOSE_COMMENT]);
+});
+
+test('syncIssue does nothing when every pin is current and no issue is open', () => {
+  const { gh, calls } = fakeGh({ 'issue list': '[]' });
+  assert.deepEqual(syncIssue('o/r', [], gh), { action: 'none', number: null });
+  assert.deepEqual(calls.map((args) => `${args[0]} ${args[1]}`), ['issue list']);
+});
+
+// A fake gh for main: each watched repository's newest commit is its pin, except that the first one's is another commit.
+function upstreamAnswers() {
+  const answers = {};
+  pinnedCommits().forEach(({ repository, commit }, index) => {
+    const sha = index === 0 ? 'e'.repeat(40) : commit;
+    answers[`api repos/${repository}/commits/HEAD`] = JSON.stringify({ sha, date: '2026-12-01T10:00:00Z' });
+  });
+  return answers;
+}
+
+test('main prints the usage and fails without a command', (t) => {
+  const error = t.mock.method(console, 'error', () => {});
+  const { gh, calls } = fakeGh({});
+  assert.equal(main([], {}, gh), 1);
+  assert.equal(error.mock.callCount(), 1);
+  assert.deepEqual(calls, []);
+});
+
+test('main check prints each pin and files nothing', (t) => {
+  const log = t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'error', () => {});
+  const { gh, calls } = fakeGh(upstreamAnswers());
+  assert.equal(main(['check'], {}, gh), 0);
+  assert.ok(calls.every((args) => args[0] === 'api'));
+  const lines = log.mock.calls.map((call) => call.arguments[0]);
+  assert.ok(lines.some((line) => line.startsWith('vendor/open-roms: MEGA65/open-roms is on the pinned commit')));
+  assert.ok(lines.some((line) => line.startsWith('vendor/vc64web: vc64web/vc64web.github.io is at eeeeeee from 2026-12-01; the pin is ')));
+});
+
+test('main issue refuses to run without GITHUB_REPOSITORY', (t) => {
+  t.mock.method(console, 'log', () => {});
+  const { gh, calls } = fakeGh(upstreamAnswers());
+  assert.throws(() => main(['issue'], {}, gh), /GITHUB_REPOSITORY/);
+  assert.deepEqual(calls, []);
+});
+
+test('main issue files the issue in GITHUB_REPOSITORY', (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'warn', () => {});
+  const { gh, calls } = fakeGh({
+    ...upstreamAnswers(),
+    'issue list': '[]',
+    'label list': '[{"name":"vendor-update"}]',
+    'issue create': 'https://github.com/o/r/issues/7\n',
+  });
+  assert.equal(main(['issue'], { GITHUB_REPOSITORY: 'o/r' }, gh), 0);
+  const create = calls.find((args) => args[0] === 'issue' && args[1] === 'create');
+  assert.ok(create);
+  assert.deepEqual(create.slice(2, 4), ['--repo', 'o/r']);
+});

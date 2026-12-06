@@ -1,0 +1,206 @@
+// Copyright © Marcin Polewski
+// SPDX-License-Identifier: MIT
+
+// Finds out whether the upstreams of the vendored emulator and ROMs have newer commits than the ones tools/vendor.mjs
+// pins (ADR-1007, ADR-1008). Dependabot reads no vendored copy, so a weekly workflow runs this check.
+//
+// Usage:
+//   node tools/vendor-updates.mjs check   prints each pin and its upstream's newest commit, and files nothing
+//   node tools/vendor-updates.mjs issue   also opens, updates or closes the vendor-update issue in GITHUB_REPOSITORY
+
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { REPO } from './release-links.mjs';
+import { SOURCES } from './vendor.mjs';
+
+// The upstream repositories that are watched: the emulator's page and the ROMs.
+export const WATCHED = ['vc64web/vc64web.github.io', 'MEGA65/open-roms'];
+
+// The days a commit waits before an update takes it (the template's ADR-0009 cooldown).
+export const COOLDOWN_DAYS = 3;
+
+// The folder, repository and pinned commit of each watched repository, in the order of watched.
+export function pinnedCommits(sources = SOURCES, watched = WATCHED) {
+  return watched.map((repository) => {
+    const source = sources.find((candidate) => candidate.repository === repository);
+    if (source === undefined) {
+      throw new Error(`tools/vendor.mjs pins no ${repository}`);
+    }
+    return { folder: source.folder, repository, commit: source.commit };
+  });
+}
+
+// The pins whose upstream's newest commit differs from the pinned one, in pin order. newest maps a repository to the
+// { sha, date } of its newest commit.
+export function movedUpstreams(pins, newest) {
+  const moved = [];
+  for (const pin of pins) {
+    const latest = newest.get(pin.repository);
+    if (latest === undefined) {
+      throw new Error(`no newest commit for ${pin.repository}`);
+    }
+    if (latest.sha !== pin.commit) {
+      moved.push({ folder: pin.folder, repository: pin.repository, pinned: pin.commit, newest: latest.sha, date: latest.date });
+    }
+  }
+  return moved;
+}
+
+// The SHA and committer date of the newest commit on a repository's default branch, read through gh. It refuses an
+// answer that is not a 40-character SHA and a date.
+export function newestCommit(repository, gh) {
+  const answer = JSON.parse(gh(['api', `repos/${repository}/commits/HEAD`, '--jq', '{sha: .sha, date: .commit.committer.date}']));
+  const { sha, date } = answer ?? {};
+  if (typeof sha !== 'string' || !/^[0-9a-f]{40}$/.test(sha) || typeof date !== 'string' || Number.isNaN(Date.parse(date))) {
+    throw new Error(`GitHub's answer for ${repository} has no commit SHA and date`);
+  }
+  return { sha, date };
+}
+
+// The UTC day, as YYYY-MM-DD, that falls COOLDOWN_DAYS days after the ISO date.
+export function readyOn(date) {
+  return new Date(Date.parse(date) + COOLDOWN_DAYS * 86_400_000).toISOString().slice(0, 10);
+}
+
+// The title and label of the one issue that reports moved upstreams.
+export const ISSUE_TITLE = 'Update the vendored emulator and ROMs';
+export const ISSUE_LABEL = 'vendor-update';
+
+// The comment left on each open issue when every pin is current.
+export const CLOSE_COMMENT = "Every vendored folder is on its upstream's newest commit, so this issue is done. The vendor-updates workflow opens a new one when an upstream moves again.";
+
+// The issue's body for the array movedUpstreams returns. It holds only validated SHAs, dates and links, and no text an
+// upstream wrote.
+export function issueBody(moved) {
+  const bullets = moved.map(({ folder, repository, pinned, newest, date }) =>
+    `- \`${folder}\`: ${repository} is at \`${newest.slice(0, 7)}\`, committed ${date.slice(0, 10)}, and the pin is ` +
+    `\`${pinned.slice(0, 7)}\`: <https://github.com/${repository}/compare/${pinned}...${newest}>. ` +
+    `It can be taken from ${readyOn(date)}, ${COOLDOWN_DAYS} days after its commit.`);
+  const lines = [
+    'An upstream of a vendored folder has a newer commit than the one `tools/vendor.mjs` pins. Dependabot reads no ' +
+      'vendored copy, so the vendor-updates workflow compares each pin with its upstream\'s newest commit every Monday ' +
+      '(ADR-1007, ADR-1008).',
+    '',
+    ...bullets,
+    '',
+    `To update a folder, once its new commit is ${COOLDOWN_DAYS} days old (the template's ADR-0009):`,
+    '',
+    '1. Set the source\'s `commit` in `SOURCES` in `tools/vendor.mjs` to the new commit; for `vendor/vc64web`, also set ' +
+      'the `vc64web/virtualc64web` commit its build came from.',
+    '2. Run `node tools/vendor.mjs fetch`, and name the new commits and their dates in the folder\'s `README.md`.',
+    '3. Run `./build/build.ps1` and `./build/test.ps1`, and play both versions in a browser before the update lands.',
+    '',
+    'The vendor-updates workflow rewrites this issue each week while a pin is behind, and closes it once every pin is ' +
+      'current.',
+  ];
+  return `${lines.join('\n')}\n`;
+}
+
+// Opens the one vendor-update issue, or edits the oldest open one, while an upstream has moved, and closes every open
+// one once none has. It returns the action
+// taken and the issue's number. gh(args) returns gh's stdout.
+export function syncIssue(repository, moved, gh) {
+  if (!REPO.test(repository)) {
+    throw new Error(`"${repository}" isn't a repository such as owner/repo`);
+  }
+  const R = ['--repo', repository];
+  const open = JSON.parse(gh(['issue', 'list', ...R, '--label', ISSUE_LABEL, '--state', 'open', '--json', 'number,title,body', '--limit', '100']))
+    .sort((a, b) => a.number - b.number);
+  const issue = open[0];
+  if (moved.length === 0) {
+    if (issue === undefined) {
+      return { action: 'none', number: null };
+    }
+    for (const { number } of open) {
+      gh(['issue', 'close', String(number), ...R, '--comment', CLOSE_COMMENT]);
+    }
+    return { action: 'closed', number: issue.number };
+  }
+  const body = issueBody(moved);
+  if (issue !== undefined && issue.title === ISSUE_TITLE && (issue.body ?? '').replace(/\r\n/g, '\n').trimEnd() === body.trimEnd()) {
+    return { action: 'unchanged', number: issue.number };
+  }
+  const folder = mkdtempSync(join(tmpdir(), 'vendor-updates-'));
+  try {
+    const file = join(folder, 'issue.md');
+    writeFileSync(file, body);
+    if (issue !== undefined) {
+      gh(['issue', 'edit', String(issue.number), ...R, '--title', ISSUE_TITLE, '--body-file', file]);
+      return { action: 'updated', number: issue.number };
+    }
+    const labels = JSON.parse(gh(['label', 'list', ...R, '--search', ISSUE_LABEL, '--json', 'name', '--limit', '100']));
+    if (!labels.some((label) => label.name === ISSUE_LABEL)) {
+      gh(['label', 'create', ISSUE_LABEL, ...R, '--description', 'An upstream of a vendored folder has a newer commit', '--color', '1D76DB']);
+    }
+    const created = gh(['issue', 'create', ...R, '--title', ISSUE_TITLE, '--label', ISSUE_LABEL, '--body-file', file]);
+    const url = created.split('\n').map((line) => line.trim()).filter((line) => line !== '').at(-1);
+    const number = Number(url.slice(url.lastIndexOf('/') + 1));
+    try {
+      gh(['api', '-X', 'PATCH', `repos/${repository}/issues/${number}`, '-f', 'type=Task']);
+    } catch (error) {
+      console.warn(`Couldn't give #${number} the type Task (${error.message}); it is filed without a type.`);
+    }
+    return { action: 'opened', number };
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+const runGh = (args) => execFileSync('gh', args, { encoding: 'utf8' });
+
+// Runs a command: it prints each pin against its upstream's newest commit, and for issue it also syncs the issue. It
+// returns the exit code.
+export function main(argv, env = process.env, gh = runGh) {
+  if (argv.length !== 1 || (argv[0] !== 'check' && argv[0] !== 'issue')) {
+    console.error('Usage: node tools/vendor-updates.mjs check | issue');
+    return 1;
+  }
+  const [command] = argv;
+  if (command === 'issue' && !REPO.test(env.GITHUB_REPOSITORY ?? '')) {
+    throw new Error('GITHUB_REPOSITORY must name the repository to file the issue in, such as owner/repo');
+  }
+  const pins = pinnedCommits();
+  const newest = new Map(pins.map((pin) => [pin.repository, newestCommit(pin.repository, gh)]));
+  const moved = movedUpstreams(pins, newest);
+  for (const { folder, repository, commit } of pins) {
+    const latest = newest.get(repository);
+    if (latest.sha === commit) {
+      console.log(`${folder}: ${repository} is on the pinned commit ${commit.slice(0, 7)}`);
+    } else {
+      console.log(`${folder}: ${repository} is at ${latest.sha.slice(0, 7)} from ${latest.date.slice(0, 10)}; the pin is ${commit.slice(0, 7)}`);
+    }
+  }
+  if (command === 'check') {
+    return 0;
+  }
+  const { action, number } = syncIssue(env.GITHUB_REPOSITORY, moved, gh);
+  switch (action) {
+    case 'opened':
+      console.log(`Opened #${number}: ${ISSUE_TITLE}.`);
+      break;
+    case 'updated':
+      console.log(`Updated #${number}: ${ISSUE_TITLE}.`);
+      break;
+    case 'unchanged':
+      console.log(`#${number} already says this.`);
+      break;
+    case 'closed':
+      console.log(`Closed #${number}: every pin is current.`);
+      break;
+    default:
+      console.log('Every pin is current, and no issue is open.');
+  }
+  return 0;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  try {
+    process.exitCode = main(process.argv.slice(2));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}
