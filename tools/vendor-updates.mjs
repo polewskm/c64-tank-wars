@@ -3,10 +3,16 @@
 
 // Finds out whether the upstreams of the vendored emulator and ROMs have newer commits than the ones tools/vendor.mjs
 // pins (ADR-1007, ADR-1008). Dependabot reads no vendored copy, so a weekly workflow runs this check.
+//
+// Usage:
+//   node tools/vendor-updates.mjs check   prints each pin and its upstream's newest commit, and files nothing
+//   node tools/vendor-updates.mjs issue   also opens, updates or closes the vendor-update issue in GITHUB_REPOSITORY
 
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { REPO } from './release-links.mjs';
 import { SOURCES } from './vendor.mjs';
 
@@ -140,5 +146,61 @@ export function syncIssue(repository, moved, gh) {
     return { action: 'opened', number };
   } finally {
     rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+const runGh = (args) => execFileSync('gh', args, { encoding: 'utf8' });
+
+// Runs a command: it prints each pin against its upstream's newest commit, and for issue it also syncs the issue. It
+// returns the exit code.
+export function main(argv, env = process.env, gh = runGh) {
+  if (argv.length !== 1 || (argv[0] !== 'check' && argv[0] !== 'issue')) {
+    console.error('Usage: node tools/vendor-updates.mjs check | issue');
+    return 1;
+  }
+  const [command] = argv;
+  if (command === 'issue' && !REPO.test(env.GITHUB_REPOSITORY ?? '')) {
+    throw new Error('GITHUB_REPOSITORY must name the repository to file the issue in, such as owner/repo');
+  }
+  const pins = pinnedCommits();
+  const newest = new Map(pins.map((pin) => [pin.repository, newestCommit(pin.repository, gh)]));
+  const moved = movedUpstreams(pins, newest);
+  for (const { folder, repository, commit } of pins) {
+    const latest = newest.get(repository);
+    if (latest.sha === commit) {
+      console.log(`${folder}: ${repository} is on the pinned commit ${commit.slice(0, 7)}`);
+    } else {
+      console.log(`${folder}: ${repository} is at ${latest.sha.slice(0, 7)} from ${latest.date.slice(0, 10)}; the pin is ${commit.slice(0, 7)}`);
+    }
+  }
+  if (command === 'check') {
+    return 0;
+  }
+  const { action, number } = syncIssue(env.GITHUB_REPOSITORY, moved, gh);
+  switch (action) {
+    case 'opened':
+      console.log(`Opened #${number}: ${ISSUE_TITLE}.`);
+      break;
+    case 'updated':
+      console.log(`Updated #${number}: ${ISSUE_TITLE}.`);
+      break;
+    case 'unchanged':
+      console.log(`#${number} already says this.`);
+      break;
+    case 'closed':
+      console.log(`Closed #${number}: every pin is current.`);
+      break;
+    default:
+      console.log('Every pin is current, and no issue is open.');
+  }
+  return 0;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  try {
+    process.exitCode = main(process.argv.slice(2));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
   }
 }

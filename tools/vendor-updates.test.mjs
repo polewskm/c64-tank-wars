@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SOURCES } from './vendor.mjs';
-import { CLOSE_COMMENT, WATCHED, issueBody, movedUpstreams, newestCommit, pinnedCommits, readyOn, syncIssue } from './vendor-updates.mjs';
+import { CLOSE_COMMENT, WATCHED, issueBody, main, movedUpstreams, newestCommit, pinnedCommits, readyOn, syncIssue } from './vendor-updates.mjs';
 
 // A fake gh: answers each call from answers, keyed by its first two arguments, such as 'issue list' (a string, or a
 // function of the args), records every call's args, and reads the file each --body-file names into bodies.
@@ -186,4 +186,55 @@ test('syncIssue does nothing when every pin is current and no issue is open', ()
   const { gh, calls } = fakeGh({ 'issue list': '[]' });
   assert.deepEqual(syncIssue('o/r', [], gh), { action: 'none', number: null });
   assert.deepEqual(calls.map((args) => `${args[0]} ${args[1]}`), ['issue list']);
+});
+
+// A fake gh for main: each watched repository's newest commit is its pin, except that the first one's is another commit.
+function upstreamAnswers() {
+  const answers = {};
+  pinnedCommits().forEach(({ repository, commit }, index) => {
+    const sha = index === 0 ? 'e'.repeat(40) : commit;
+    answers[`api repos/${repository}/commits/HEAD`] = JSON.stringify({ sha, date: '2026-12-01T10:00:00Z' });
+  });
+  return answers;
+}
+
+test('main prints the usage and fails without a command', (t) => {
+  const error = t.mock.method(console, 'error', () => {});
+  const { gh, calls } = fakeGh({});
+  assert.equal(main([], {}, gh), 1);
+  assert.equal(error.mock.callCount(), 1);
+  assert.deepEqual(calls, []);
+});
+
+test('main check prints each pin and files nothing', (t) => {
+  const log = t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'error', () => {});
+  const { gh, calls } = fakeGh(upstreamAnswers());
+  assert.equal(main(['check'], {}, gh), 0);
+  assert.ok(calls.every((args) => args[0] === 'api'));
+  const lines = log.mock.calls.map((call) => call.arguments[0]);
+  assert.ok(lines.some((line) => line.startsWith('vendor/open-roms: MEGA65/open-roms is on the pinned commit')));
+  assert.ok(lines.some((line) => line.startsWith('vendor/vc64web: vc64web/vc64web.github.io is at eeeeeee from 2026-12-01; the pin is ')));
+});
+
+test('main issue refuses to run without GITHUB_REPOSITORY', (t) => {
+  t.mock.method(console, 'log', () => {});
+  const { gh, calls } = fakeGh(upstreamAnswers());
+  assert.throws(() => main(['issue'], {}, gh), /GITHUB_REPOSITORY/);
+  assert.deepEqual(calls, []);
+});
+
+test('main issue files the issue in GITHUB_REPOSITORY', (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'warn', () => {});
+  const { gh, calls } = fakeGh({
+    ...upstreamAnswers(),
+    'issue list': '[]',
+    'label list': '[{"name":"vendor-update"}]',
+    'issue create': 'https://github.com/o/r/issues/7\n',
+  });
+  assert.equal(main(['issue'], { GITHUB_REPOSITORY: 'o/r' }, gh), 0);
+  const create = calls.find((args) => args[0] === 'issue' && args[1] === 'create');
+  assert.ok(create);
+  assert.deepEqual(create.slice(2, 4), ['--repo', 'o/r']);
 });
