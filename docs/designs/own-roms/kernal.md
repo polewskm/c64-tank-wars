@@ -329,7 +329,9 @@ error 5.
 - **`clall`** `$FFE7`: `$98` = 0, then `clrchn`.
 
 The serial bus's own routines, `LISTEN` `$FFB1`, `TALK` `$FFB4`, `SECOND` `$FF93`, `TKSA` `$FF96`, `CIOUT`
-`$FFA8`, `ACPTR` `$FFA5`, `UNLSN` `$FFAE` and `UNTLK` `$FFAB`, follow [iec.md](iec.md). `CIOUT` holds each byte
+`$FFA8`, `ACPTR` `$FFA5`, `UNLSN` `$FFAE` and `UNTLK` `$FFAB`, follow [iec.md](iec.md). `LISTEN` and `TALK` take
+the device in A; `SECOND` and `TKSA` the whole byte to send in A, as `open`, `close`, `chkin` and `chkout` build
+it; `CIOUT` the data byte in A, and `ACPTR` returns its byte in A. `CIOUT` holds each byte
 back in `$95` until the next one comes, so `UNLSN` can send the last with EOI. Each clears the status's bits 0, 1
 and 7 only when a new `LISTEN` or `TALK` begins; `open`, `LOAD` and `SAVE` set the status to 0 first.
 
