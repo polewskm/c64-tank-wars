@@ -10,7 +10,8 @@
 ; RADIX 10
 
 S_Z      ;STARTING POINT FOR M6502 SIMULATOR
-; C64: page zero begins at $03: $00-$02 are the processor port and its direction register.
+; C64: page zero begins at $03: $00 and $01 are the processor's port and its direction
+; register, and $02 is left to programs.
         .virtual 3
 ; SUBTTL	SWITCHES,MACROS.
 
@@ -619,7 +620,8 @@ CONTW = 15 ;CHARACTER TO SUPPRESS OUTPUT.
 				;ROUTINE TO CONVERT [Y,A] TO A FLOATING
 				;POINT NUMBER IN THE FAC.
 
-; C64: USRPOK is no longer in page zero: the USR function's address lives at $0311 and the map keeps $03-$06 for ADRAY1 and ADRAY2.
+; C64: $03-$06 hold ADRAY1 and ADRAY2, as the C64's map has them; USRPOK, the USR
+; function's JMP, is at $0310.
 ADRAY1  .word ?
 ADRAY2  .word ?
 ;
@@ -1323,7 +1325,9 @@ REARTS  rts
 ; PAGE
 ; SUBTTL	ERROR HANDLER, READY, TERMINAL INPUT, COMPACTIFY, NEW, REINIT.
 OMERR   #LDXI ERROM
-ERROR
+; C64: vector $0300 takes ERROR; IERROR is the routine it holds at first.
+ERROR   jmp ($0300)
+IERROR
 
 ; C64: no suppress-output flag to clear here.
 
@@ -1354,7 +1358,9 @@ READY
 		;OR GO TO INIT IF INIT ERROR.
 
         jsr STROUT ;NO INIT ERRORS POSSIBLE.
-MAIN    jsr INLIN ;GET A LINE FROM TERMINAL.
+; C64: vector $0302 takes MAIN; IMAIN is the routine it holds at first.
+MAIN    jmp ($0302)
+IMAIN   jsr INLIN ;GET A LINE FROM TERMINAL.
         #STXY TXTPTR
         jsr CHRGET
         tax ;SET ZERO FLAG BASED ON [A]
@@ -1522,7 +1528,9 @@ BUFOFS := 0 ;THE AMOUNT TO OFFSET THE LOW BYTE
 				;AFTER TXTPTR HAS BEEN SETUP TO POINT INTO BUF
 
 BUFOFS := (BUF/256)*256
-CRUNCH  ldx TXTPTR ;SET SOURCE POINTER.
+; C64: vector $0304 takes CRUNCH; ICRNCH is the routine it holds at first.
+CRUNCH  jmp ($0304)
+ICRNCH  ldx TXTPTR ;SET SOURCE POINTER.
         #LDYI 4 ;SET DESTINATION OFFSET.
         sty DORES ;ALLOW CRUNCHING.
 KLOOP   lda BUFOFS,x
@@ -1777,7 +1785,9 @@ PLOOP1  iny
         bne LIST4 ;BRANCH IF SOMETHING TO LIST.
 GRODY   jmp READY
 				;IS IT A TOKEN?
-QPLOP   bpl PLOOP ;NO, HEAD FOR PRINTER.
+; C64: vector $0306 takes QPLOP; IQPLOP is the routine it holds at first.
+QPLOP   jmp ($0306)
+IQPLOP  bpl PLOOP ;NO, HEAD FOR PRINTER.
 
         #CMPI PI
         beq PLOOP
@@ -1901,7 +1911,9 @@ DIRCON
         sta TXTPTR
         bcc GONE
         inc TXTPTR+1
-GONE    jsr CHRGET ;GET THE STATEMENT TYPE.
+; C64: vector $0308 takes GONE; IGONE is the routine it holds at first.
+GONE    jmp ($0308)
+IGONE   jsr CHRGET ;GET THE STATEMENT TYPE.
         jsr GONE3
         jmp NEWSTT
 GONE3   beq ISCRTS ;IF TERMINATOR, TRY AGAIN.
@@ -2887,7 +2899,9 @@ PULSTK  pla ;GET MASK FOR REL OP IF IT IS ONE.
 QOPRTS  lda FACEXP ;GET IT AND SET CODES.
 UNPRTS  rts ;RETURN.
 
-EVAL    #CLR VALTYP ;ASSUME VALUE WILL BE NUMERIC.
+; C64: vector $030A takes EVAL; IEVAL is the routine it holds at first.
+EVAL    jmp ($030A)
+IEVAL   #CLR VALTYP ;ASSUME VALUE WILL BE NUMERIC.
 EVAL0   jsr CHRGET ;GET A CHARACTER.
         bcs EVAL2
 EVAL1   jmp FIN ;IT IS A NUMBER.

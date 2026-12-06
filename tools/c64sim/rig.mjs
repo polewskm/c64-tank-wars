@@ -52,6 +52,14 @@ export function machine({ ntsc = false, drive = false, disk } = {}) {
   return new Machine(options);
 }
 
+// A machine after reset, with BASIC's banner and READY. on the screen.
+export function booted(options) {
+  const c64 = machine(options);
+  c64.reset();
+  c64.waitForText('READY.', 3000000);
+  return c64;
+}
+
 // A machine after reset, stopped where BASIC's cold start begins.
 export function kernalReady(options) {
   const c64 = machine(options);
