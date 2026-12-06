@@ -133,18 +133,21 @@ In `roms/kernal/basic_io.asm`; the statement table's entries for `LOAD`, `SAVE`,
 - **`SYS address`**: evaluate with `FRMNUM` and `GETADR`. Load A, X, Y and the status from `$030C`-`$030F`, call
   the address, and store all four back.
 - **`LOAD`, `SAVE`, `VERIFY`** take `["name" [, device [, secondary]]]`. Defaults: an empty name, device 1,
-  secondary 0. Read the name with `FRMEVL` and `FRESTR`, each number with `GETBYT` after `CHKCOM`; then `SETNAM`
-  and `SETLFS` with logical number 0.
+  secondary 0, which go to the KERNAL first, through `SETNAM` and through `SETLFS` with logical number 0. Read the
+  name with `FRMEVL` and `FRESTR`, each number with `GETBYT` after `CHKCOM`, and hand each one over as it is read,
+  through `SETNAM` or `SETLFS` again: BASIC writes none of the KERNAL's locations itself. The name comes first: a
+  comma with no name before it is a syntax error.
   - `SAVE`: `$FFD8` with A = `TXTTAB`'s address, X and Y = `VARTAB`.
   - `LOAD` and `VERIFY`: `VERCK` = 0 or 1; `$FFD5` with A = `VERCK`, X and Y = `TXTTAB`.
   - A set carry is an error, as [above](#errors).
-  - After `VERIFY`: status bit 4 is error 28; otherwise print `OK` on a new line.
+  - After `VERIFY`: status bit 4 is error 28; otherwise print a new line, `OK` and a new line, so what a program
+    prints next begins on a row of its own.
   - After `LOAD`: any status bit but 6 is error 29. In direct mode, set `VARTAB` to X and Y, print the `REDDY`
     message and jump to `FINI`, which clears the variables, links the lines and goes on at `MAIN`. In a program,
     keep `VARTAB`, call `STXTPT`, `LNKPRG`, the `RESTORE` statement's routine and `STKINI`, and go on at `NEWSTT`:
     the loaded program runs from its start with the variables kept.
-- **`OPEN file [, device [, secondary [, "name"]]]`**: defaults device 1, secondary 0, an empty name; `SETNAM`,
-  `SETLFS`, `$FFC0`. **`CLOSE file`**: `$FFC3`.
+- **`OPEN file [, device [, secondary [, "name"]]]`**: defaults device 1, secondary 0, an empty name, handed
+  over through `SETNAM` and `SETLFS` in the same way; then `$FFC0`. **`CLOSE file`**: `$FFC3`.
 
 Direct mode is `CURLIN + 1` equal to `$FF`. `READY` sets the KERNAL's message flag `$9D` to `$80`; `LOAD`, `SAVE`
 and `VERIFY` set it to 0 first when a program runs them, so only a typed command prints `SEARCHING` and the like.
@@ -152,7 +155,8 @@ and `VERIFY` set it to 0 first when a program runs them, so only a typed command
 The same file holds BASIC's calls of the KERNAL's `CHKIN`, `CHKOUT`, `CHRIN`, `CHROUT` and `GETIN`: `basic_chkin`,
 `basic_chkout`, `basic_chrin`, `basic_chrout` and `basic_getin` each call the routine and return when the carry is
 clear. With the carry set they go to `basic_io_error`: A not 0 is `ERROR` with X = A; A 0 sets the carry and jumps
-to `STOP`, as the STOP key does.
+to `STOP`, as the STOP key does. `basic_chkin` and `basic_chkout` return with X as it came, the file number, which
+BASIC stores in `CHANNL` after the call: the KERNAL's `CHKIN` and `CHKOUT` change X.
 
 ## Start-up
 
