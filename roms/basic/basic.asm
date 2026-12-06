@@ -4518,7 +4518,8 @@ FADDC   tay ;ALSO COPY ACCA INTO ACCY.
         bne FADD1
 FADDA   #LDYI 0
         sty FACOV
-FADD1   #CMPI 174-7 ;FOR SPEED AND NECESSITY.  GETS
+; PORT: Microsoft's source has ^D256-7, a decimal number in its octal pages.
+FADD1   #CMPI 256-7 ;FOR SPEED AND NECESSITY.  GETS
 				;MOST LIKELY CASE TO SHIFTR FASTEST
 				;AND ALLOWS SHIFTING OF NEG NUMS
 				;BY "QINT".
@@ -4908,7 +4909,8 @@ FDIVT   beq DV0ERR ;CAN'T DIVIDE BY ZERO !
         jsr MULDIV ;FIX UP EXPONENTS.
         inc FACEXP ;SCALE IT RIGHT.
         beq GOOVER ;OVERFLOW.
-        #LDXI 174-3-ADDPRC ;SETUP PROCEDURE.
+; PORT: Microsoft's source has ^D256-3-ADDPRC, a decimal number in its octal pages.
+        #LDXI 256-3-ADDPRC ;SETUP PROCEDURE.
         #LDAI 1
 DIVIDE   ;THIS IS THE BEST CODE IN THE WHOLE PILE.
         ldy ARGHO ;SEE WHAT RELATION HOLDS.
@@ -5073,7 +5075,8 @@ SIGN    lda FACEXP
         beq SIGNRT ;IF NUMBER IS ZERO, SO IS RESULT.
 FCSIGN  lda FACSGN
 FCOMPS  rol a
-        #LDAI 173 ;ASSUME NEGATIVE.
+; PORT: Microsoft's source has ^O377, an octal number of its own.
+        #LDAI 255 ;ASSUME NEGATIVE.
         bcs SIGNRT
         #LDAI 1 ;GET +1.
 SIGNRT  rts
@@ -5163,7 +5166,8 @@ QINT    lda FACEXP
         jsr NEGFCH ;TRULY NEGATE QUANTITY IN FAC.
         txa
 QISHFT  #LDXI FAC
-        #CMPI 174-7
+; PORT: Microsoft's source has ^D256-7, a decimal number in its octal pages.
+        #CMPI 256-7
         bpl QINT1 ;IF NUMBER OF PLACES .GE. 7
 				;SHIFT 1 PLACE AT A TIME.
         jsr SHIFTR ;START SHIFTING BYTES, THEN BITS.
@@ -5365,7 +5369,8 @@ FOUT1   sta FBUFFR-1,y ;STORE THE CHARACTER.
         bcs FOUT7
 FOUT37  #LDWDI NZMIL ;MULTIPLY BY 10^6.
         jsr FMULT
-        #LDAI 174-3*ADDPRC-6
+; PORT: Microsoft's source has ^D256-3*ADDPRC-6, a decimal number in its octal pages.
+        #LDAI 256-3*ADDPRC-6
 FOUT7   sta DECCNT ;SAVE COUNT OR ZERO IT.
 FOUT4   #LDWDI NZ9999
         jsr FCOMP ;IS NUMBER .GT. 999999.499 ?
@@ -5396,7 +5401,8 @@ BIGGES  jsr QINT
         bmi FOUTPI ;YES.
         #CMPI 3*ADDPRC+8 ;IS IT .GT. 999999 (999999999)?
         bcs FOUT6 ;YES. USE E NOTATION.
-        #ADCI 173 ;NUMBER OF PLACES BEFORE DECIMAL POINT.
+; PORT: Microsoft's source has ^O377, an octal number of its own.
+        #ADCI 255 ;NUMBER OF PLACES BEFORE DECIMAL POINT.
         tax ;PUT INTO ACCX.
         #LDAI 2 ;NO E NOTATION.
 FOUTPI  sec

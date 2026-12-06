@@ -175,11 +175,11 @@ DT      .macro
 DC      .macro
         .shift \1
         .endm
-DCI     .macro
+DCI     .segment
 Q       := Q+1
         .shift \1
         .endm
-DCE     .macro
+DCE     .segment
 Q       := Q+2
         .shift \1
         .endm
@@ -190,5 +190,6 @@ SYNCHK  .macro
         lda #\1
         jsr SYNCHR
         .endm
-; The source counts its reserved words in Q: DCI and DCE raise it as the token list is assembled.
+; The source counts its reserved words in Q: DCI and DCE raise it as the token list is assembled. They are
+; segments, not macros: a macro has a scope of its own, and the Q they raise is their caller's.
 Q       := 0

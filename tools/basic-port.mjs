@@ -180,8 +180,13 @@ export function translate(flat) {
       literals.push(character.charCodeAt(0));
       return `\u0001${literals.length - 1}\u0001`;
     });
-    e = e.replace(/\^O([0-7]+)/g, (_, digits) => String(parseInt(digits, 8)));
-    e = e.replace(/\^D(\d+)/g, '$1');
+    // A number with a radix of its own is kept from the octal reading below.
+    const keep = (value) => {
+      literals.push(value);
+      return `\u0001${literals.length - 1}\u0001`;
+    };
+    e = e.replace(/\^O([0-7]+)/g, (_, digits) => keep(parseInt(digits, 8)));
+    e = e.replace(/\^D(\d+)/g, (_, digits) => keep(Number(digits)));
     if (radix === 8) {
       e = e.replace(/(?<![\w$#.\u0001])\d+\b(?!\u0001)/g, (digits) => (
         /[89]/.test(digits) ? digits : String(parseInt(digits, 8))));
