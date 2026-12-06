@@ -72,16 +72,18 @@ test('adaptEmulatorPage throws when a change finds its text twice', () => {
   assert.throws(() => adaptEmulatorPage(`${vendored}<!doctypehtml>`), /EMULATOR_PAGE_CHANGES/);
 });
 
-test('renderPage fills the placeholders and lists the programs in order', () => {
-  const page = renderPage('{{version}}|{{shared}}|{{programs}}',
+test('renderPage points the page at the shared assets, fills the placeholders and lists the programs in order', () => {
+  const template = '<script src="./assets/a.js"></script>{{version}}|{{shared}}|{{programs}}';
+  const page = renderPage(template,
     { version: 'v1', shared: '../', programs: 'v1/', files: ['tankwars.d64', 'tankwars.prg'] });
-  assert.ok(page.startsWith('v1|../|'));
-  assert.ok(page.indexOf('data-file="v1/tankwars.prg"') > 0);
-  assert.ok(page.indexOf('data-file="v1/tankwars.prg"') < page.indexOf('data-file="v1/tankwars.d64"'));
-  assert.ok(!page.includes('tankwars-basic.prg'));
+  assert.equal(page, '<script src="../assets/a.js"></script>v1|../|v1/tankwars.prg v1/tankwars.d64');
+  const rootPage = renderPage(template, { version: 'v1', shared: '', programs: 'v1/', files: ['tankwars.prg'] });
+  assert.ok(rootPage.startsWith('<script src="assets/a.js">'));
 });
 
-test('renderPage throws on a placeholder it does not fill', () => {
-  assert.throws(() => renderPage('{{other}}',
+test('renderPage throws on a placeholder it does not fill, or a template that loads nothing from ./assets/', () => {
+  assert.throws(() => renderPage('"./assets/{{other}}',
     { version: 'v1', shared: '../', programs: 'v1/', files: [] }), /placeholder/);
+  assert.throws(() => renderPage('{{version}}',
+    { version: 'v1', shared: '../', programs: 'v1/', files: [] }), /assets/);
 });

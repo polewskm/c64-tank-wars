@@ -1,25 +1,32 @@
 // Copyright © Marcin Polewski
 // SPDX-License-Identifier: MIT
 
-// Builds the web version into artifacts/site/ (ADR-1007 to ADR-1009, ADR-1011): each built folder at <folder>/ with
-// its page and programs, the newest folder's page at the root, and the emulator (vendor/vc64web/) and the Open ROMs
-// (vendor/open-roms/) once. The vendored files stay as upstream wrote them, except the emulator's index.html, which
-// gets the changes in EMULATOR_PAGE_CHANGES.
+// Builds the web version into artifacts/site/ (ADR-1007 to ADR-1009, ADR-1011, ADR-1012): each built folder at
+// <folder>/ with its page and programs, the newest folder's page at the root, and once for every page the page's
+// script, styles, fonts and images (from artifacts/web/assets/, which pnpm --dir web build writes), the emulator
+// (vendor/vc64web/), the Open ROMs (vendor/open-roms/), NCode Brand's notices (vendor/brand/) and the photos' credits
+// (vendor/imagery/README.md). The vendored files stay as upstream wrote them, except the emulator's index.html, which
+// gets the changes in EMULATOR_PAGE_CHANGES. Every path is relative, so the site works at the root of any domain.
 //
 // Usage:
 //   node tools/site-build.mjs <folder>...    builds the site for these folders under artifacts/, the newest last
 
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const SITE = 'artifacts/site';
 
-export const PROGRAMS = [
-  { file: 'tankwars.prg', label: 'Assembly version', roms: 'any' },
-  { file: 'tankwars-basic.prg', label: 'BASIC version', roms: 'commodore' },
-  { file: 'tankwars.d64', label: 'Disk', roms: 'commodore' },
-];
+// Where pnpm --dir web build writes the page: index.html, the template of every page, and assets/ (ADR-1012).
+export const PAGE_BUILD = 'artifacts/web';
+
+// The programs a version folder can have, in the order the page offers them.
+export const PROGRAM_FILES = ['tankwars.prg', 'tankwars-basic.prg', 'tankwars.d64'];
+
+// The notices the page's NCode Brand files need beside them on the site (ADR-1012): the Apache License 2.0, the
+// copyright notice, the trademark terms and each typeface's SIL Open Font License.
+export const BRAND_NOTICES = ['LICENSE.txt', 'COPYRIGHT.txt', 'TRADEMARKS.md', 'fonts/OFL-Instrument-Sans.txt',
+  'fonts/OFL-Martian-Mono.txt'];
 
 export const FRAME_GUARD = '!function(){try{' +
   'for(var w=window;w.parent!==w;w=w.parent)if(w.parent.location.origin!==window.location.origin)throw 0;' +
@@ -54,14 +61,15 @@ export function adaptEmulatorPage(html) {
   return html;
 }
 
-// The game's page: the template with its placeholders filled; one button for each program in files.
+// The game's page: the built template with its files under shared and its placeholders filled; data-programs lists
+// the paths of the programs in files, in PROGRAM_FILES order.
 export function renderPage(template, { version, shared, programs, files }) {
-  const buttons = PROGRAMS.filter((p) => files.includes(p.file))
-    .map((p) => `      <button type="button" data-file="${programs}${p.file}" data-roms="${p.roms}">` +
-      `${p.label}</button>`)
-    .join('\n');
-  const page = template.split('{{version}}').join(version).split('{{shared}}').join(shared)
-    .split('{{programs}}').join(buttons);
+  if (!template.includes('"./assets/')) {
+    throw new Error('the page template loads nothing from ./assets/: build it with web/vite.config.ts');
+  }
+  const paths = PROGRAM_FILES.filter((file) => files.includes(file)).map((file) => `${programs}${file}`).join(' ');
+  const page = template.split('"./assets/').join(`"${shared}assets/`).split('{{version}}').join(version)
+    .split('{{shared}}').join(shared).split('{{programs}}').join(paths);
   if (page.includes('{{')) {
     throw new Error('the page template holds a placeholder that renderPage does not fill: ' +
       `"${page.slice(page.indexOf('{{'), page.indexOf('{{') + 20)}"`);
@@ -79,21 +87,29 @@ export function buildSite(root, folders) {
       throw new Error(`artifacts/${folder} doesn't exist: build ${folder} first`);
     }
   }
+  if (!existsSync(join(root, PAGE_BUILD, 'index.html'))) {
+    throw new Error(`${PAGE_BUILD}/index.html doesn't exist: build the page first with pnpm --dir web build`);
+  }
   const site = join(root, SITE);
   rmSync(site, { recursive: true, force: true });
   mkdirSync(site, { recursive: true });
-  for (const [from, to] of [['web/play.js', 'play.js'], ['web/play.css', 'play.css'], ['LICENSE.txt', 'LICENSE.txt']]) {
-    copyFileSync(join(root, from), join(site, to));
+  copyFileSync(join(root, 'LICENSE.txt'), join(site, 'LICENSE.txt'));
+  for (const file of BRAND_NOTICES) {
+    mkdirSync(dirname(join(site, 'brand', file)), { recursive: true });
+    copyFileSync(join(root, 'vendor', 'brand', file), join(site, 'brand', file));
   }
+  mkdirSync(join(site, 'imagery'), { recursive: true });
+  copyFileSync(join(root, 'vendor', 'imagery', 'README.md'), join(site, 'imagery', 'README.md'));
+  cpSync(join(root, PAGE_BUILD, 'assets'), join(site, 'assets'), { recursive: true });
   cpSync(join(root, 'vendor', 'vc64web'), join(site, 'vc64web'), { recursive: true });
   cpSync(join(root, 'vendor', 'open-roms'), join(site, 'open-roms'), { recursive: true });
   const emulatorPage = readFileSync(join(root, 'vendor', 'vc64web', 'index.html'), 'utf8');
   writeFileSync(join(site, 'vc64web', 'index.html'), adaptEmulatorPage(emulatorPage));
 
-  const template = readFileSync(join(root, 'web', 'index.html'), 'utf8');
+  const template = readFileSync(join(root, PAGE_BUILD, 'index.html'), 'utf8');
   let lastFiles = [];
   for (const folder of folders) {
-    const files = PROGRAMS.map((p) => p.file).filter((file) => existsSync(join(root, 'artifacts', folder, file)));
+    const files = PROGRAM_FILES.filter((file) => existsSync(join(root, 'artifacts', folder, file)));
     mkdirSync(join(site, folder), { recursive: true });
     for (const file of files) {
       copyFileSync(join(root, 'artifacts', folder, file), join(site, folder, file));
