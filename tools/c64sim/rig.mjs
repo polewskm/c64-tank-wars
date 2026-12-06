@@ -68,3 +68,14 @@ export function kernalReady(options) {
   c64.runUntil((m) => m.c64.cpu.pc === start, 3000000);
   return c64;
 }
+
+// Types one line in direct mode on a cleared screen and runs until READY. shows with the cursor at the start of
+// the row below it. Returns the rows the line printed: those between the typed line and READY., the empty ones
+// left out.
+export function direct(c64, text, limit = 20000000) {
+  const { ram } = c64.c64;
+  const rows = () => c64.screenText().split('\n');
+  c64.type(`\x93${text}\r`);
+  c64.runUntil(() => ram[0xd6] > 1 && ram[0xd3] === 0 && rows()[ram[0xd6] - 1] === 'READY.', limit);
+  return rows().slice(1, ram[0xd6] - 1).filter((row) => row !== '');
+}

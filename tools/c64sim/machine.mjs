@@ -95,7 +95,7 @@ export class Machine {
   type(text) {
     const bytes = [...text].map((char) => {
       if (char === '\r') return 13;
-      return char.toUpperCase().charCodeAt(0);
+      return (char >= 'a' && char <= 'z' ? char.toUpperCase() : char).charCodeAt(0);
     });
     const { ram } = this.c64;
     for (let at = 0; at < bytes.length; at += BUFFER_SIZE) {
