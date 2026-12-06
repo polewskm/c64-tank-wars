@@ -43,3 +43,34 @@ export function movedUpstreams(pins, newest) {
 export function readyOn(date) {
   return new Date(Date.parse(date) + COOLDOWN_DAYS * 86_400_000).toISOString().slice(0, 10);
 }
+
+// The title and label of the one issue that reports moved upstreams.
+export const ISSUE_TITLE = 'Update the vendored emulator and ROMs';
+export const ISSUE_LABEL = 'vendor-update';
+
+// The issue's body for the array movedUpstreams returns. It holds only validated SHAs, dates and links, and no text an
+// upstream wrote.
+export function issueBody(moved) {
+  const bullets = moved.map(({ folder, repository, pinned, newest, date }) =>
+    `- \`${folder}\`: ${repository} is at \`${newest.slice(0, 7)}\`, committed ${date.slice(0, 10)}, and the pin is ` +
+    `\`${pinned.slice(0, 7)}\`: <https://github.com/${repository}/compare/${pinned}...${newest}>. ` +
+    `It can be taken from ${readyOn(date)}, ${COOLDOWN_DAYS} days after its commit.`);
+  const lines = [
+    'An upstream of a vendored folder has a newer commit than the one `tools/vendor.mjs` pins. Dependabot reads no ' +
+      'vendored copy, so the vendor-updates workflow compares each pin with its upstream\'s newest commit every Monday ' +
+      '(ADR-1007, ADR-1008).',
+    '',
+    ...bullets,
+    '',
+    `To update a folder, once its new commit is ${COOLDOWN_DAYS} days old (the template's ADR-0009):`,
+    '',
+    '1. Set the source\'s `commit` in `SOURCES` in `tools/vendor.mjs` to the new commit; for `vendor/vc64web`, also set ' +
+      'the `vc64web/virtualc64web` commit its build came from.',
+    '2. Run `node tools/vendor.mjs fetch`, and name the new commits and their dates in the folder\'s `README.md`.',
+    '3. Run `./build/build.ps1` and `./build/test.ps1`, and play both versions in a browser before the update lands.',
+    '',
+    'The vendor-updates workflow rewrites this issue each week while a pin is behind, and closes it once every pin is ' +
+      'current.',
+  ];
+  return `${lines.join('\n')}\n`;
+}

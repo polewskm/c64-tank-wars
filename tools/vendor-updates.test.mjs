@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SOURCES } from './vendor.mjs';
-import { WATCHED, movedUpstreams, pinnedCommits, readyOn } from './vendor-updates.mjs';
+import { WATCHED, issueBody, movedUpstreams, pinnedCommits, readyOn } from './vendor-updates.mjs';
 
 const pins = [
   { folder: 'vendor/a', repository: 'o/a', commit: 'a1' },
@@ -45,4 +45,39 @@ test('movedUpstreams refuses a pin with no newest commit', () => {
 
 test('readyOn is the day three days after the commit, in UTC', () => {
   assert.equal(readyOn('2026-12-01T23:30:00Z'), '2026-12-04');
+});
+
+test('issueBody lists each moved upstream with its compare link and the day it can be taken', () => {
+  const moved = [{
+    folder: 'vendor/vc64web',
+    repository: 'vc64web/vc64web.github.io',
+    pinned: '3fd3ee2055d5a97dc6055817d09a24ccf9200e8e',
+    newest: 'abcdef0' + '1'.repeat(33),
+    date: '2026-12-01T10:00:00Z',
+  }];
+  const expected = [
+    'An upstream of a vendored folder has a newer commit than the one `tools/vendor.mjs` pins. Dependabot reads no vendored copy, so the vendor-updates workflow compares each pin with its upstream\'s newest commit every Monday (ADR-1007, ADR-1008).',
+    '',
+    '- `vendor/vc64web`: vc64web/vc64web.github.io is at `abcdef0`, committed 2026-12-01, and the pin is `3fd3ee2`: <https://github.com/vc64web/vc64web.github.io/compare/3fd3ee2055d5a97dc6055817d09a24ccf9200e8e...abcdef0111111111111111111111111111111111>. It can be taken from 2026-12-04, 3 days after its commit.',
+    '',
+    'To update a folder, once its new commit is 3 days old (the template\'s ADR-0009):',
+    '',
+    '1. Set the source\'s `commit` in `SOURCES` in `tools/vendor.mjs` to the new commit; for `vendor/vc64web`, also set the `vc64web/virtualc64web` commit its build came from.',
+    '2. Run `node tools/vendor.mjs fetch`, and name the new commits and their dates in the folder\'s `README.md`.',
+    '3. Run `./build/build.ps1` and `./build/test.ps1`, and play both versions in a browser before the update lands.',
+    '',
+    'The vendor-updates workflow rewrites this issue each week while a pin is behind, and closes it once every pin is current.',
+  ].join('\n') + '\n';
+  assert.equal(issueBody(moved), expected);
+});
+
+test('issueBody puts one bullet per moved upstream, in order', () => {
+  const moved = [
+    { folder: 'vendor/vc64web', repository: 'o/a', pinned: 'a1'.repeat(20), newest: 'a2'.repeat(20), date: '2026-12-01T10:00:00Z' },
+    { folder: 'vendor/open-roms', repository: 'o/b', pinned: 'b1'.repeat(20), newest: 'b2'.repeat(20), date: '2026-12-02T10:00:00Z' },
+  ];
+  const bullets = issueBody(moved).split('\n').filter((line) => line.startsWith('- `'));
+  assert.equal(bullets.length, 2);
+  assert.match(bullets[0], /^- `vendor\/vc64web`/);
+  assert.match(bullets[1], /^- `vendor\/open-roms`/);
 });
