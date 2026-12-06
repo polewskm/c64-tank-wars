@@ -32,3 +32,6 @@ best-practices-prompt.txt
 
 # The build's output (./build/build.ps1)
 artifacts/
+
+# The web version's packages (pnpm --dir web install)
+node_modules/
