@@ -78,9 +78,16 @@ async function call(base, method, route, { password, body, headers = {}, timeout
   if (typeof password === 'string' && password !== '') {
     headers['X-Password'] = password;
   }
+  // No redirect is followed: fetch keeps a custom header such as X-Password on a redirect to another host.
   let response;
   try {
-    response = await fetch(`${base}${route}`, { method, headers, body, signal: AbortSignal.timeout(timeoutMs) });
+    response = await fetch(`${base}${route}`, {
+      method,
+      headers,
+      body,
+      redirect: 'error',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
   } catch (error) {
     throw new Error(`${method} ${route} reached no C64 Ultimate at ${base}: ${error.cause?.message ?? error.message}`);
   }

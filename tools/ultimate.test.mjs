@@ -153,6 +153,36 @@ test("sendBuild refuses a password a header can't carry before any request", asy
   });
 });
 
+test('sendBuild follows no redirect, so the password stays with the Ultimate', async () => {
+  const reached = [];
+  const elsewhere = createServer((req, res) => {
+    reached.push(req.url);
+    res.writeHead(200, { 'content-type': 'application/json', connection: 'close' });
+    res.end('{}');
+  });
+  const redirecting = createServer((req, res) => {
+    res.writeHead(307, {
+      location: `http://127.0.0.1:${elsewhere.address().port}/v1/runners:run_prg`,
+      connection: 'close',
+    });
+    res.end();
+  });
+  await new Promise((resolve) => elsewhere.listen(0, '127.0.0.1', resolve));
+  await new Promise((resolve) => redirecting.listen(0, '127.0.0.1', resolve));
+  try {
+    const host = `http://127.0.0.1:${redirecting.address().port}`;
+    await assert.rejects(sendBuild({ host, name: 'game.prg', data: PRG, password: 'secret-word' }), (error) => {
+      assert.match(error.message, /reached no C64 Ultimate/);
+      assert.ok(!error.message.includes('secret-word'));
+      return true;
+    });
+    assert.deepEqual(reached, []);
+  } finally {
+    await new Promise((resolve) => redirecting.close(resolve));
+    await new Promise((resolve) => elsewhere.close(resolve));
+  }
+});
+
 test('sendBuild mounts a .d64 on drive A and runs its first program', async () => {
   const answers = { 'GET /v1/drives': [200, drives(true, 8)] };
   await withUltimate(answers, async (base, requests) => {
