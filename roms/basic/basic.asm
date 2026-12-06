@@ -10,7 +10,8 @@
 ; RADIX 10
 
 S_Z      ;STARTING POINT FOR M6502 SIMULATOR
-        .virtual 0
+; C64: page zero begins at $03: $00-$02 are the processor port and its direction register.
+        .virtual 3
 ; SUBTTL	SWITCHES,MACROS.
 
 REALIO = 4 ;5=STM
@@ -44,13 +45,15 @@ RAMLOC := 16384 ;USED ONLY IF ROMSW=1
 
 
 DISKO := 1
-RAMLOC := 1024
+; C64: BASIC's variables begin at $0800, above the screen, the system variables and the tape buffer.
+RAMLOC := 2048
 ; C64: BASIC's ROM begins at $A000, with its cold and warm start vectors and its name in front of the code.
 ROMLOC := 40960
 NULCMD := 0
 GETCMD := 1
 LINLEN := 40
-BUFLEN := 81
+; C64: the input buffer holds 89 characters.
+BUFLEN := 89
 CQOPEN = 65472
 CQCLOS = 65475
 CQOIN = 65478 ;OPEN CHANNEL FOR INPUT
@@ -65,12 +68,14 @@ CQSYS = 65502
 ISCNTC = 65505
 CZGETL = 65508 ;CALL POINT FOR "GET"
 CQCALL = 65511 ;CLOSE ALL CHANNELS
-CQTIMR = 141
+; C64: the jiffy clock sits in page zero at $A0.
+CQTIMR = $a0
 BUFPAG := 2
 BUF = 256*BUFPAG
 STKEND := 507
-CQSTAT = 150
-CQHTIM = 59460
+; C64: the I/O status byte is at $90 and the CIA 1 timer A is at $DC04.
+CQSTAT = $90
+CQHTIM = $dc04
 EXTIO := 1
 TIME := 1
 GETCMD := 1
@@ -78,7 +83,10 @@ CLMWID := 10
 PI = 255 ;VALUE OF PI CHARACTER FOR COMMODORE.
 ROMSW := 1
 RORSW := 1
-TRMPOS = 198
+; C64: the cursor's column, which BASIC calls PNTR, is the KERNAL's $D3; the name TRMPOS stays for the unused byte at $09.
+PNTR = $d3
+; C64: the USR function's JMP is at $0310, with its address at $0311.
+USRPOK = $0310
 
 
 
@@ -611,7 +619,9 @@ CONTW = 15 ;CHARACTER TO SUPPRESS OUTPUT.
 				;ROUTINE TO CONVERT [Y,A] TO A FLOATING
 				;POINT NUMBER IN THE FAC.
 
-USRPOK  jmp FCERR ;SET UP ORIG BY INIT.
+; C64: USRPOK is no longer in page zero: the USR function's address lives at $0311 and the map keeps $03-$06 for ADRAY1 and ADRAY2.
+ADRAY1  .word ?
+ADRAY2  .word ?
 ;
 ; THIS IS THE "VOLATILE" STORAGE AREA AND NONE OF IT
 ; CAN BE KEPT IN ROM. ANY CONSTANTS IN THIS AREA CANNOT
@@ -622,6 +632,9 @@ USRPOK  jmp FCERR ;SET UP ORIG BY INIT.
 CHARAC  .fill 1 ;A DELIMITING CHARACTER.
 INTEGR = CHARAC ;A ONE-BYTE INTEGER FROM "QINT".
 ENDCHR  .fill 1 ;THE OTHER DELIMITING CHARACTER.
+; C64: TRMPOS and VERCK sit at $09 and $0A, where the C64's map has them.
+TRMPOS  .fill 1
+VERCK   .fill 1
 COUNT   .fill 1 ;A GENERAL COUNTER.
 
 ; --- FLAGS ---:
@@ -651,7 +664,7 @@ INPFLG  .fill 1 ;FLAGS WHETHER WE ARE DOING "INPUT"
 				;OR "READ".
 TANSGN  .fill 1 ;USED IN DETERMINING SIGN OF TANGENT.
 
-CNTWFL  .fill 1 ;SUPPRESS OUTPUT FLAG.
+; C64: the suppress-output flag CNTWFL is gone: the C64 has no ^O or ^W output suppression.
 				;NON-ZERO MEANS SUPPRESS.
 				;RESET BY "INPUT", READY AND ERRORS.
 				;COMPLEMENTED BY INPUT OF ^O.
@@ -662,8 +675,7 @@ CNTWFL  .fill 1 ;SUPPRESS OUTPUT FLAG.
 CHANNL  .fill 1 ;HOLDS CHANNEL NUMBER.
 			;NUMBER OF NULLS TO PRINT.
 		;POSITION OF TERMINAL CARRIAGE.
-LINWID  .byte LINLEN ;LENGTH OF LINE (WIDTH).
-NCMWID  .byte NCMPOS ;POSITION BEYOND WHICH THERE ARE
+; C64: the line width and the field limit LINWID and NCMWID are gone from page zero.
 				;NO MORE FIELDS.
 LINNUM  .byte 0 ;LOCATION TO STORE LINE NUMBER BEFORE BUF
 				;SO THAT "BLTUC" CAN STORE IT ALL AWAY AT ONCE.
@@ -1313,7 +1325,7 @@ REARTS  rts
 OMERR   #LDXI ERROM
 ERROR
 
-        lsr CNTWFL ;FORCE OUTPUT.
+; C64: no suppress-output flag to clear here.
 
         lda CHANNL ;CLOSE NON-TERMINAL CHANNEL.
         beq ERRCRD
@@ -1337,7 +1349,7 @@ ERRFIN  jsr STROUT ;OUTPUT IT.
         jsr INPRT
 READY
 
-        lsr CNTWFL ;TURN OUTPUT BACK ON IF SUPRESSED
+; C64: no suppress-output flag to clear here.
         #LDWDI REDDY ;SAY "OK".
 		;OR GO TO INIT IF INIT ERROR.
 
@@ -1494,13 +1506,7 @@ INCHR
 
 
 
-        ldy CHANNL ;CNT-O HAS NO EFFECT IF NOT FROM TERM.
-        bne INCRTS
-        #CMPI CONTW ;SUPPRESS OUTPUT CHARACTER (^W).
-        bne INCRTS ;NO, RETURN.
-        pha
-        #COM CNTWFL ;COMPLEMENT ITS STATE.
-        pla
+; C64: the ^W output-suppress check is gone: INCHR returns what CQINCH gives.
 INCRTS  rts ;END OF INCHR.
 
 ;
@@ -1957,7 +1963,7 @@ DIRIS   pla ;POP OFF NEWSTT ADDR.
 ENDCON  #LDWDI BRKTXT
 
         #LDXI 0
-        stx CNTWFL
+; C64: no suppress-output flag to clear here.
         bcc GORDY ;CARRY CLEAR SO DON'T PRINT "BREAK".
         jmp ERRFIN
 GORDY   jmp READY ;TYPE "READY".
@@ -2335,7 +2341,7 @@ CRFIN
 
 PRTRTS  rts
 
-COMPRT  lda TRMPOS
+COMPRT  lda PNTR ;C64: the cursor column is the KERNAL's PNTR.
 NCMPOS = (((LINLEN/CLMWID)-1)*CLMWID) ;CLMWID BEYOND WHICH THERE ARE
 		;AND QUIT IF BEYOND LAST FIELD.
 MORCOM  sec
@@ -2352,7 +2358,7 @@ TABER   php ;REMEMBER IF SPC OR TAB FUNCTION.
         plp
         bcc XSPAC ;PRINT [X] SPACES.
         txa
-        sbc TRMPOS
+        sbc PNTR ;C64: the cursor column is the KERNAL's PNTR.
         bcc NOTABR ;NEGATIVE, DON'T PRINT ANY.
 ASPAC   tax
 XSPAC   inx
@@ -2399,8 +2405,7 @@ CRTSKP  #LDAI 29 ;COMMODORE'S SKIP CHARACTER.
         #SKIP2
 OUTQST  #LDAI 63
 OUTDO
-        bit CNTWFL ;SHOULDN'T AFFECT CHANNEL I/O!
-        bmi OUTRTS
+; C64: output is never suppressed, so OUTDO prints at once.
 			;RESTORE THE A REGISTER
 
 		;PRESERVE Y.
@@ -2477,7 +2482,7 @@ IORELE  jsr CQCCHN
         stx CHANNL
         rts
 INPUT
-        lsr CNTWFL ;BE TALKATIVE.
+; C64: no suppress-output flag to clear here.
         #CMPI 34 ;A QUOTE?
         bne NOTQTI ;NO MESSAGE.
         jsr STRTXT ;LITERALIZE THE STRING IN TEXT
@@ -3684,7 +3689,7 @@ GIVAYF  #LDXI 0
         #LDXI 144 ;SET EXPONENT TO 2^16.
         jmp FLOATS ;TURN IT TO A FLOATING PNT #.
 
-POS     ldy TRMPOS ;GET POSITION.
+POS     ldy PNTR ;GET POSITION. C64: the cursor column is the KERNAL's PNTR.
 SNGFLT  #LDAI 0
         #BEQA GIVAYF ;FLOAT IT.
 ; PAGE
