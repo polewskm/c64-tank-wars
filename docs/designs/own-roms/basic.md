@@ -14,7 +14,9 @@ version 1.1 of 1978, under the MIT License; it holds the configuration Microsoft
   <out>` keeps 188 conditional blocks, drops 109, and assembles to 8455 bytes. `roms/basic/macros.asm` holds the
   source's macros.
 - `roms/basic/basic.asm` and `roms/basic/tail.asm` began as that output. Every change since is the project's own,
-  made from this document, and carries or sits under a comment that begins `; C64:` and names what it does.
+  made from this document, and carries or sits under a comment that begins `; C64:` and names what it does. A line
+  the port translated wrongly is corrected in place under a comment that begins `; PORT:` and says what Microsoft's
+  source has.
 
 Labels are Microsoft's, cut to six characters as its assembler did, in upper case. Never copy a line from a
 Commodore ROM listing or disassembly into these files ([provenance](../own-roms.md#provenance)).
@@ -151,8 +153,10 @@ to `STOP`, as the STOP key does.
 
 In `roms/kernal/basic_init.asm`.
 
-- **`basic_cold`**, behind `$E394`: set the stack pointer to `STKEND`'s low byte; call `basic_vectors`, `basic_ram`
-  and `basic_banner`; then call `SCRTCH`, from `basic_cold` itself because it resets the stack, and go to `READY`.
+- **`basic_cold`**, behind `$E394`: set the stack pointer to `$FA`, the byte below `STKEND`'s low byte, where
+  `STKINI` puts it too: `STKEND` itself holds the 0 that `basic_ram` stores, so no return address may lie there.
+  Call `basic_vectors`, `basic_ram` and `basic_banner`; then call `SCRTCH`, from `basic_cold` itself because it
+  resets the stack, and go to `READY`.
 - **`basic_vectors`**: copy the six addresses `IERROR`, `IMAIN`, `ICRNCH`, `IQPLOP`, `IGONE`, `IEVAL` to `$0300`.
 - **`basic_ram`**, which does what Microsoft's `INIT` did to RAM: store `$4C` at `JMPER` and at `USRPOK`, and
   `FCERR`'s address after `USRPOK`; `AYINT`'s address at `ADRAY1` and `GIVAYF`'s at `ADRAY2`. Copy `INITAT`'s bytes
