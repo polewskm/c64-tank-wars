@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SOURCES } from './vendor.mjs';
-import { WATCHED, issueBody, movedUpstreams, newestCommit, pinnedCommits, readyOn, syncIssue } from './vendor-updates.mjs';
+import { CLOSE_COMMENT, WATCHED, issueBody, movedUpstreams, newestCommit, pinnedCommits, readyOn, syncIssue } from './vendor-updates.mjs';
 
 // A fake gh: answers each call from answers, keyed by its first two arguments, such as 'issue list' (a string, or a
 // function of the args), records every call's args, and reads the file each --body-file names into bodies.
@@ -167,4 +167,23 @@ test('syncIssue refuses a repository that is not owner/repo', () => {
   const { gh, calls } = fakeGh({});
   assert.throws(() => syncIssue('not a repo', romsMoved, gh), /isn't a repository such as owner\/repo/);
   assert.deepEqual(calls, []);
+});
+
+test('syncIssue closes every open issue once every pin is current', () => {
+  const { gh, calls } = fakeGh({
+    'issue list': JSON.stringify([
+      { number: 5, title: 'Update the vendored emulator and ROMs', body: 'x' },
+      { number: 3, title: 'Update the vendored emulator and ROMs', body: 'x' },
+    ]),
+  });
+  assert.deepEqual(syncIssue('o/r', [], gh), { action: 'closed', number: 3 });
+  const closes = calls.filter((args) => args[0] === 'issue' && args[1] === 'close');
+  assert.deepEqual(closes.map((args) => args[2]), ['3', '5']);
+  assert.deepEqual(closes[0], ['issue', 'close', '3', '--repo', 'o/r', '--comment', CLOSE_COMMENT]);
+});
+
+test('syncIssue does nothing when every pin is current and no issue is open', () => {
+  const { gh, calls } = fakeGh({ 'issue list': '[]' });
+  assert.deepEqual(syncIssue('o/r', [], gh), { action: 'none', number: null });
+  assert.deepEqual(calls.map((args) => `${args[0]} ${args[1]}`), ['issue list']);
 });

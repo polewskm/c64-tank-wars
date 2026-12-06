@@ -63,6 +63,9 @@ export function readyOn(date) {
 export const ISSUE_TITLE = 'Update the vendored emulator and ROMs';
 export const ISSUE_LABEL = 'vendor-update';
 
+// The comment left on each open issue when every pin is current.
+export const CLOSE_COMMENT = "Every vendored folder is on its upstream's newest commit, so this issue is done. The vendor-updates workflow opens a new one when an upstream moves again.";
+
 // The issue's body for the array movedUpstreams returns. It holds only validated SHAs, dates and links, and no text an
 // upstream wrote.
 export function issueBody(moved) {
@@ -90,7 +93,8 @@ export function issueBody(moved) {
   return `${lines.join('\n')}\n`;
 }
 
-// Opens the one vendor-update issue, or edits the oldest open one, while an upstream has moved. It returns the action
+// Opens the one vendor-update issue, or edits the oldest open one, while an upstream has moved, and closes every open
+// one once none has. It returns the action
 // taken and the issue's number. gh(args) returns gh's stdout.
 export function syncIssue(repository, moved, gh) {
   if (!REPO.test(repository)) {
@@ -101,7 +105,13 @@ export function syncIssue(repository, moved, gh) {
     .sort((a, b) => a.number - b.number);
   const issue = open[0];
   if (moved.length === 0) {
-    return { action: 'none', number: null };
+    if (issue === undefined) {
+      return { action: 'none', number: null };
+    }
+    for (const { number } of open) {
+      gh(['issue', 'close', String(number), ...R, '--comment', CLOSE_COMMENT]);
+    }
+    return { action: 'closed', number: issue.number };
   }
   const body = issueBody(moved);
   if (issue !== undefined && issue.title === ISSUE_TITLE && (issue.body ?? '').replace(/\r\n/g, '\n').trimEnd() === body.trimEnd()) {
