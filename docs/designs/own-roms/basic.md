@@ -103,7 +103,7 @@ carry on return: set, with A not 0, is `ERROR` with X = A; set with A 0 is the s
 - **`PRINT`, `POS`, `TAB(`, `SPC(` and the comma** use `PNTR`. A comma moves to the next column that is a multiple
   of 10.
 - **A new line** (`CRDO`) sends 13, and then 10 only when `CHANNL` is 128 or more.
-- **Line numbers** (`LINPRT`: `LIST` and ` IN `) print with no space before them.
+- **Line numbers** (`LINPRT`: `LIST`, ` IN ` and the banner) print with no space before them.
 - **A typed line** is not followed by a second new line: the screen has already moved down.
 - **`INLIN`** stops with `ERRLS` when a line passes `BUFLEN` characters.
 - **`PEEK`** reads any address: the PET's refusal to read its ROM is gone.
@@ -139,22 +139,29 @@ In `roms/kernal/basic_io.asm`; the statement table's entries for `LOAD`, `SAVE`,
 - **`OPEN file [, device [, secondary [, "name"]]]`**: defaults device 1, secondary 0, an empty name; `SETNAM`,
   `SETLFS`, `$FFC0`. **`CLOSE file`**: `$FFC3`.
 
-Direct mode is `CURLIN + 1` equal to `$FF`. In direct mode BASIC sets the KERNAL's message flag `$9D` to `$80`,
-and to 0 when a program runs: `MAIN` and `RUN`/`GOTO` do it.
+Direct mode is `CURLIN + 1` equal to `$FF`. `READY` sets the KERNAL's message flag `$9D` to `$80`; `LOAD`, `SAVE`
+and `VERIFY` set it to 0 first when a program runs them, so only a typed command prints `SEARCHING` and the like.
+
+The same file holds BASIC's calls of the KERNAL's `CHKIN`, `CHKOUT`, `CHRIN`, `CHROUT` and `GETIN`: `basic_chkin`,
+`basic_chkout`, `basic_chrin`, `basic_chrout` and `basic_getin` each call the routine and return when the carry is
+clear. With the carry set they go to `basic_io_error`: A not 0 is `ERROR` with X = A; A 0 sets the carry and jumps
+to `STOP`, as the STOP key does.
 
 ## Start-up
 
 In `roms/kernal/basic_init.asm`.
 
-- **`basic_cold`**, behind `$E394`: `basic_vectors`, `basic_ram`, `basic_banner`, then set the stack pointer to
-  `STKEND`'s low byte and go to `READY`.
+- **`basic_cold`**, behind `$E394`: set the stack pointer to `STKEND`'s low byte; call `basic_vectors`, `basic_ram`
+  and `basic_banner`; then call `SCRTCH`, from `basic_cold` itself because it resets the stack, and go to `READY`.
 - **`basic_vectors`**: copy the six addresses `IERROR`, `IMAIN`, `ICRNCH`, `IQPLOP`, `IGONE`, `IEVAL` to `$0300`.
-- **`basic_ram`**: store `$4C` at `USRPOK` and `FCERR`'s address after it; `AYINT`'s address at `ADRAY1` and
-  `GIVAYF`'s at `ADRAY2`. Copy `INITAT`'s bytes to `CHRGET` with the `MOVCHG` loop: the routine and `RND`'s seed. Set
-  `TEMPPT` to `TEMPST`'s address, `LASTPT + 1` and `CHANNL` to 0, `$9D` to `$80`. `MEMBOT` (`$FF9C`, carry set)
-  gives `TXTTAB`: store 0 at that address, then add 1. `MEMTOP` (`$FF99`, carry set) gives `MEMSIZ` and `FRETOP`.
-  `INITAT`'s table and `MOVCHG`'s loop are Microsoft's, moved here from its `INIT`.
-- **`basic_banner`**: print the banner; the number is `MEMSIZ` minus `TXTTAB`, through `LINPRT`. Then `SCRTCH`.
+- **`basic_ram`**, which does what Microsoft's `INIT` did to RAM: store `$4C` at `JMPER` and at `USRPOK`, and
+  `FCERR`'s address after `USRPOK`; `AYINT`'s address at `ADRAY1` and `GIVAYF`'s at `ADRAY2`. Copy `INITAT`'s bytes
+  to `CHRGET` with the `MOVCHG` loop: the routine and `RND`'s seed. Store `STRSIZ` at `FOUR6`; 0 at `BITS`,
+  `CHANNL`, `LASTPT + 1` and `STKEND`, the end of the stack, where `FNDFOR` stops; 1 at `BUF - 3` and `BUF - 4`;
+  `TEMPST`'s address at `TEMPPT`; `$80` at `$9D`. `MEMBOT` (`$FF9C`, carry set) gives `TXTTAB`: store 0 at that
+  address, then add 1. `MEMTOP` (`$FF99`, carry set) gives `MEMSIZ` and `FRETOP`. `INITAT`'s table and `MOVCHG`'s
+  loop are Microsoft's, moved here from its `INIT`.
+- **`basic_banner`**: print the banner; the number is `MEMSIZ` minus `TXTTAB`, through `LINPRT`.
 - **`basic_warm`**, behind `$E37B`: `CLRCHN`, `CHANNL` = 0, `STKINI`, enable interrupts, go to `READY`.
 
 The banner is a blank line, six spaces and `**** TANK WARS BASIC V2 ****`, a blank line, and
