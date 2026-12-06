@@ -61,15 +61,16 @@ a local copy of the site:
 
 - An update of vc64web checks the three texts again; a failing build names the one that moved.
 - Without a service worker, the browser's own cache keeps the emulator's 5.8 MB between visits.
-- The site's origin, `polewskm.github.io`, is shared by every GitHub Pages site of the account, whose pages can frame
-  the emulator and read the ROMs it keeps; the design's Security Analysis lists it.
+- The site is served at the root of a custom domain of its own
+  ([ADR-1013](1013-the-site-is-served-at-the-root-of-its-custom-domain.md)), an origin no other site shares, so
+  only the site's own pages can frame the emulator or read the ROMs it keeps.
 - A browser whose WebAssembly lacks exception references shows vc64web failing to start, not its legacy build.
 
 ## References
 
 - [ADR-1007](1007-the-web-version-embeds-vc64web-vendored-at-a-pinned-commit.md) and
   [ADR-1008](1008-open-roms-boot-the-web-version-and-commodore-roms-come-from-the-visitor.md).
-- `tools/site-build.mjs`, `web/play.js` and `vendor/vc64web/README.md`.
+- `tools/site-build.mjs`, `web/src/App.tsx` and `vendor/vc64web/README.md`.
 - <https://github.com/vc64web/virtualc64web/wiki/vc64webplayer_roms> and
   <https://github.com/vc64web/virtualc64web/wiki/vc64webplayer_d64>.
 - [GPL-3.0 section 5](https://www.gnu.org/licenses/gpl-3.0.html#section5).
