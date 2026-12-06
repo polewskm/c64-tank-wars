@@ -61,3 +61,63 @@ export function firstProgram(image) {
   }
   return { name: first.name, data: first.data };
 }
+
+// Refuses a password an HTTP header can't carry, without printing it.
+function checkPassword(password) {
+  if (password !== undefined && password !== '' && !/^[\x20-\x7e]+$/.test(password)) {
+    throw new Error(`${PASSWORD_VARIABLE} holds a character an HTTP header can't carry: use printable ASCII`);
+  }
+}
+
+// One request to the Ultimate: its JSON answer on any 2xx status, an error with the firmware's texts otherwise.
+async function call(base, method, route, { password, body, headers = {}, timeoutMs = TIMEOUT_MS } = {}) {
+  headers = { ...headers };
+  if (typeof password === 'string' && password !== '') {
+    headers['X-Password'] = password;
+  }
+  let response;
+  try {
+    response = await fetch(`${base}${route}`, { method, headers, body, signal: AbortSignal.timeout(timeoutMs) });
+  } catch (error) {
+    throw new Error(`${method} ${route} reached no C64 Ultimate at ${base}: ${error.cause?.message ?? error.message}`);
+  }
+  const text = await response.text();
+  let answer;
+  try {
+    answer = JSON.parse(text);
+  } catch {
+    answer = {};
+  }
+  if (answer === null || typeof answer !== 'object') {
+    answer = {};
+  }
+  if (response.status === 403) {
+    const advice = password
+      ? `${PASSWORD_VARIABLE} doesn't match its Network Password`
+      : `set ${PASSWORD_VARIABLE} to its Network Password`;
+    throw new Error(`The C64 Ultimate at ${base} refused ${method} ${route} (403): ${advice}`);
+  }
+  if (!response.ok) {
+    const errors = (Array.isArray(answer.errors) ? answer.errors : [])
+      .filter((entry) => typeof entry === 'string' && entry !== '');
+    const detail = errors.length > 0 ? `: ${errors.join('; ')}` : '';
+    throw new Error(`The C64 Ultimate at ${base} refused ${method} ${route} (${response.status})${detail}`);
+  }
+  return answer;
+}
+
+// Sends a build to the Ultimate at host and starts it; returns a sentence saying what happened.
+export async function sendBuild({ host, name, data, password, timeoutMs = TIMEOUT_MS }) {
+  const base = ultimateUrl(host);
+  checkPassword(password);
+  const kind = buildKind(name);
+  if (kind === 'prg') {
+    await call(base, 'POST', '/v1/runners:run_prg', {
+      password,
+      timeoutMs,
+      body: data,
+      headers: { 'content-type': 'application/octet-stream' },
+    });
+    return `Started ${basename(name)} on the C64 Ultimate at ${base}`;
+  }
+}
