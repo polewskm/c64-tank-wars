@@ -8,7 +8,9 @@
 // The host, such as 192.168.1.64, comes from the argument or C64_ULTIMATE_HOST; the Ultimate's Network Password
 // comes only from C64_ULTIMATE_PASSWORD, is sent as the X-Password header and is never printed.
 
+import { readFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { readD64 } from './d64-write.mjs';
 
 export const HOST_VARIABLE = 'C64_ULTIMATE_HOST';
@@ -156,4 +158,34 @@ export async function sendBuild({ host, name, data, password, timeoutMs = TIMEOU
   });
   return `Mounted ${basename(name)} on drive A of the C64 Ultimate at ${base} and started its first program, ${
     program.name}`;
+}
+
+// Runs the command line: returns the exit code, 2 for a wrong number of arguments.
+export async function main(argv, env = process.env) {
+  if (argv.length === 0 || argv.length > 2) {
+    console.error('Usage: node tools/ultimate.mjs <file.prg|file.d64> [host]');
+    console.error(
+      `The host can come from ${HOST_VARIABLE} instead. ` +
+      `The Ultimate's Network Password comes only from ${PASSWORD_VARIABLE}.`);
+    return 2;
+  }
+  const [file, host = env[HOST_VARIABLE]] = argv;
+  console.log(await sendBuild({
+    host,
+    name: file,
+    data: readFileSync(file),
+    password: env[PASSWORD_VARIABLE] || undefined,
+  }));
+  return 0;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2)).then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (error) => {
+      console.error(error.message);
+      process.exitCode = 1;
+    });
 }

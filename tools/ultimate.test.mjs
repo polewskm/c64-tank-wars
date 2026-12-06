@@ -4,7 +4,11 @@
 // Tests the C64 Ultimate sender, tools/ultimate.mjs, against a fake of its REST API on 127.0.0.1.
 
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { writeD64 } from './d64-write.mjs';
 import { buildKind, firstProgram, sendBuild, ultimateUrl } from './ultimate.mjs';
@@ -183,5 +187,72 @@ test('sendBuild stops before any request when the disk holds no program', async 
     const empty = writeD64({ name: 'EMPTY', id: 'TW', files: [] });
     await assert.rejects(sendBuild({ host: base, name: 'empty.d64', data: empty }), /first file isn't a program/);
     assert.equal(requests.length, 0);
+  });
+});
+
+// Runs tools/ultimate.mjs as a child process, asynchronously so the fake server in this process can answer, with
+// only the given C64_ULTIMATE_* variables: { code, stdout, stderr }.
+function runCli(args, env) {
+  const clean = { ...process.env };
+  delete clean.C64_ULTIMATE_HOST;
+  delete clean.C64_ULTIMATE_PASSWORD;
+  return new Promise((resolve) => {
+    execFile(process.execPath, [join(import.meta.dirname, 'ultimate.mjs'), ...args], { env: { ...clean, ...env } },
+      (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stdout, stderr }));
+  });
+}
+
+// Writes PRG to game.prg in a temporary folder, runs with that file's path, and removes the folder.
+async function withProgram(run) {
+  const dir = mkdtempSync(join(tmpdir(), 'ultimate-test-'));
+  try {
+    const file = join(dir, 'game.prg');
+    writeFileSync(file, PRG);
+    await run(file);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('the command line reads the host and password from the environment and never prints the password', async () => {
+  await withProgram((file) => withUltimate({}, async (base, requests) => {
+    const result = await runCli([file], { C64_ULTIMATE_HOST: base, C64_ULTIMATE_PASSWORD: 'secret-word' });
+    assert.equal(result.code, 0, result.stderr);
+    assert.deepEqual(requests.map((request) => `${request.method} ${request.url}`), ['POST /v1/runners:run_prg']);
+    assert.equal(requests[0].headers['x-password'], 'secret-word');
+    assert.match(result.stdout, /Started game\.prg/);
+    assert.ok(!result.stdout.includes('secret-word'));
+    assert.ok(!result.stderr.includes('secret-word'));
+  }));
+});
+
+test('a host argument wins over C64_ULTIMATE_HOST', async () => {
+  await withProgram((file) => withUltimate({}, async (base, requests) => {
+    const result = await runCli([file, base], { C64_ULTIMATE_HOST: 'http://127.0.0.1:1' });
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(requests.length, 1);
+  }));
+});
+
+test('the command line takes no password argument', async () => {
+  await withProgram((file) => withUltimate({}, async (base, requests) => {
+    const none = await runCli([], {});
+    assert.equal(none.code, 2);
+    assert.match(none.stderr, /^Usage: /);
+    assert.match(none.stderr, /C64_ULTIMATE_PASSWORD/);
+    const extra = await runCli([file, base, 'secret-word'], {});
+    assert.equal(extra.code, 2);
+    assert.match(extra.stderr, /^Usage: /);
+    assert.match(extra.stderr, /C64_ULTIMATE_PASSWORD/);
+    assert.ok(!extra.stderr.includes('secret-word'));
+    assert.equal(requests.length, 0);
+  }));
+});
+
+test('the command line names C64_ULTIMATE_HOST when it has no host', async () => {
+  await withProgram(async (file) => {
+    const result = await runCli([file], {});
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /C64_ULTIMATE_HOST/);
   });
 });
