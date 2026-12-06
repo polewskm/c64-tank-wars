@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { SOURCES } from './vendor.mjs';
 import {
-  CLOSE_COMMENT, WATCHED, compareVersions, issueBody, main, movedUpstreams, newestCommit, pinnedCommits, pinnedRelease,
-  publishedReleases, readyOn, releaseUpdate, syncIssue,
+  CLOSE_COMMENT, ISSUE_TITLE, WATCHED, compareVersions, issueBody, main, movedUpstreams, newestCommit, pinnedCommits,
+  pinnedRelease, publishedReleases, readyOn, releaseUpdate, syncIssue,
 } from './vendor-updates.mjs';
 
 // A fake gh: answers each call from answers, keyed by its first two arguments, such as 'issue list' (a string, or a
@@ -167,19 +167,55 @@ test('issueBody lists each moved upstream with its compare link and the day it c
     date: '2026-12-01T10:00:00Z',
   }];
   const expected = [
-    'An upstream of a vendored folder has a newer commit than the one `tools/vendor.mjs` pins. Dependabot reads no vendored copy, so the vendor-updates workflow compares each pin with its upstream\'s newest commit every Monday (ADR-1007, ADR-1008).',
+    'A vendored folder is behind its upstream. Dependabot reads no vendored copy, so every Monday the vendor-updates workflow compares each commit `tools/vendor.mjs` pins with its upstream\'s newest commit (ADR-1007, ADR-1008), and the NCode Brand release `vendor/brand/brand.lock.json` pins with its newest release at least 3 days old (ADR-1012).',
     '',
     '- `vendor/vc64web`: vc64web/vc64web.github.io is at `abcdef0`, committed 2026-12-01, and the pin is `3fd3ee2`: <https://github.com/vc64web/vc64web.github.io/compare/3fd3ee2055d5a97dc6055817d09a24ccf9200e8e...abcdef0111111111111111111111111111111111>. It can be taken from 2026-12-04, 3 days after its commit.',
     '',
-    'To update a folder, once its new commit is 3 days old (the template\'s ADR-0009):',
+    'To update `vendor/vc64web` or `vendor/open-roms`, once its new commit is 3 days old (the template\'s ADR-0009):',
     '',
     '1. Set the source\'s `commit` in `SOURCES` in `tools/vendor.mjs` to the new commit; for `vendor/vc64web`, also set the `vc64web/virtualc64web` commit its build came from.',
     '2. Run `node tools/vendor.mjs fetch`, and name the new commits and their dates in the folder\'s `README.md`.',
     '3. Run `./build/build.ps1` and `./build/test.ps1`, and play both versions in a browser before the update lands.',
     '',
-    'The vendor-updates workflow rewrites this issue each week while a pin is behind, and closes it once every pin is current.',
+    'The vendor-updates workflow rewrites this issue each week while a folder is behind, and closes it once every folder is current.',
   ].join('\n') + '\n';
   assert.equal(issueBody(moved), expected);
+});
+
+const brandRelease = {
+  folder: 'vendor/brand',
+  repository: 'NCodeGroup/brand',
+  pinned: '0.14.0',
+  newest: '0.15.0',
+  date: '2026-12-01T10:00:00Z',
+};
+
+test('issueBody names a brand release with its link and how to take it', () => {
+  const expected = [
+    'A vendored folder is behind its upstream. Dependabot reads no vendored copy, so every Monday the vendor-updates workflow compares each commit `tools/vendor.mjs` pins with its upstream\'s newest commit (ADR-1007, ADR-1008), and the NCode Brand release `vendor/brand/brand.lock.json` pins with its newest release at least 3 days old (ADR-1012).',
+    '',
+    '- `vendor/brand`: NCodeGroup/brand has release `0.15.0`, published 2026-12-01, and `vendor/brand/brand.lock.json` pins `0.14.0`: <https://github.com/NCodeGroup/brand/releases/tag/v0.15.0>. It is at least 3 days old, so it can be taken now.',
+    '',
+    'To update `vendor/brand`:',
+    '',
+    '1. Run `node vendor/brand/vendoring/vendor-brand.mjs --update 0.15.0 --lock vendor/brand/brand.lock.json`, which needs the GitHub CLI, signed in, and name the new release in `vendor/brand/README.md`.',
+    '2. Run `./build/build.ps1` and `./build/test.ps1`, and look at the web version\'s page in a browser before the update lands.',
+    '',
+    'The vendor-updates workflow rewrites this issue each week while a folder is behind, and closes it once every folder is current.',
+  ].join('\n') + '\n';
+  assert.equal(issueBody([], brandRelease), expected);
+});
+
+test('issueBody lists the moved upstreams before the brand release, each with its own update steps', () => {
+  const body = issueBody(romsMoved, brandRelease);
+  const bullets = body.split('\n').filter((line) => line.startsWith('- `'));
+  assert.equal(bullets.length, 2);
+  assert.match(bullets[0], /^- `vendor\/open-roms`/);
+  assert.match(bullets[1], /^- `vendor\/brand`/);
+  const vc64web = body.indexOf('To update `vendor/vc64web` or `vendor/open-roms`');
+  const brand = body.indexOf('To update `vendor/brand`:');
+  assert.ok(vc64web !== -1 && brand !== -1);
+  assert.ok(vc64web < brand);
 });
 
 test('issueBody puts one bullet per moved upstream, in order', () => {
@@ -240,10 +276,20 @@ test('syncIssue edits the oldest open issue when its text is out of date', () =>
 
 test('syncIssue leaves an issue that already says the same alone', () => {
   const { gh, calls } = fakeGh({
-    'issue list': JSON.stringify([{ number: 4, title: 'Update the vendored emulator and ROMs', body: issueBody(romsMoved) }]),
+    'issue list': JSON.stringify([{ number: 4, title: ISSUE_TITLE, body: issueBody(romsMoved) }]),
   });
   assert.deepEqual(syncIssue('o/r', romsMoved, gh), { action: 'unchanged', number: 4 });
   assert.deepEqual(calls.map((args) => `${args[0]} ${args[1]}`), ['issue list']);
+});
+
+test('syncIssue opens the issue when only the brand release is behind', () => {
+  const { gh, bodies } = fakeGh({
+    'issue list': '[]',
+    'label list': '[{"name":"vendor-update"}]',
+    'issue create': 'https://github.com/o/r/issues/7\n',
+  });
+  assert.deepEqual(syncIssue('o/r', [], gh, brandRelease), { action: 'opened', number: 7 });
+  assert.equal(bodies[0], issueBody([], brandRelease));
 });
 
 test('syncIssue refuses a repository that is not owner/repo', () => {
