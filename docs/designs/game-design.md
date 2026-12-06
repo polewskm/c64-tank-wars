@@ -146,8 +146,8 @@ page the page's `assets/`, the emulator from `vendor/vc64web/` in `vc64web/`, th
 `vendor/open-roms/` in `open-roms/`, NCode Brand's notices in `brand/` and the photos' credits in `imagery/`
 ([D7](#decisions), [D8](#decisions), [D11](#decisions)). Every address on the site is relative, so it works at the
 root of any domain ([D9](#decisions)). The page starts the emulator in an `<iframe>` and hands it the ROMs of the
-visitor's ROM profile and the program picked. `node tools/vendor.mjs fetch` copies the vendored files from their pinned commits and addresses,
-`node vendor/brand/vendoring/vendor-brand.mjs --update` takes NCode Brand's from a release, and
+visitor's ROM profile and the program picked. `node tools/vendor.mjs fetch` copies the vendored files from their pinned
+commits and addresses, `node vendor/brand/vendoring/vendor-brand.mjs --update` takes NCode Brand's from a release, and
 `node tools/serve.mjs` serves the site at `http://127.0.0.1:8064/`.
 
 ## Security Analysis
