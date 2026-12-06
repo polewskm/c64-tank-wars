@@ -91,6 +91,13 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
+      # pnpm for the web version's page; a tag from before the page had web/package.json needs none.
+      - if: hashFiles('web/package.json') != ''
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+          cache: true
+          cache_dependency_path: web/pnpm-lock.yaml
       - name: Install 64tass
         run: |
           sudo apt-get update -qq
