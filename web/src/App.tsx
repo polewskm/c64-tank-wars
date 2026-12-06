@@ -347,7 +347,7 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
             turns at the same controls.
           </Typography>
           <Box sx={{ overflowX: 'auto' }}>
-            <Table size="small">
+            <Table size="small" sx={{ '& .MuiTableCell-root': { px: 1 } }}>
               <TableHead>
                 <TableRow>
                   <TableCell>Action</TableCell>
