@@ -10,7 +10,9 @@ Builds every iteration's C64 programs and disk image into artifacts/.
 Each version folder under src/, such as src/v1 (ADR-1005), builds into its own folder under artifacts/:
 64tass assembles asm/tankwars.asm into artifacts/<folder>/tankwars.prg, tools/basic-tokenize.mjs tokenizes the
 BASIC V2 listing basic/tankwars.bas into artifacts/<folder>/tankwars-basic.prg, and tools/d64-write.mjs writes both to
-artifacts/<folder>/tankwars.d64 (ADR-1001). A source a folder doesn't have is skipped.
+artifacts/<folder>/tankwars.d64 (ADR-1001). A folder's menu/menu.bas, the BASIC V2 menu its disk starts with, is
+tokenized into artifacts/<folder>/menu.prg and written first on the disk, named MENU, so LOAD"*",8 loads it
+(ADR-1010). A source a folder doesn't have is skipped.
 
 Then tools/site-build.mjs writes the web version into artifacts/site/: each folder built at <folder>/ with its
 page, programs and disk, the newest folder's page at the root, the emulator from vendor/vc64web/ and the Open ROMs
@@ -107,6 +109,14 @@ foreach ($folder in $folders) {
     if ($disk.Count -eq 0) {
         throw "src/$folder has neither asm/tankwars.asm nor basic/tankwars.bas."
     }
+
+    $menu = Join-Path $source 'menu/menu.bas'
+    if (Test-Path -LiteralPath $menu) {
+        $prg = Join-Path $out 'menu.prg'
+        node (Join-Path $root 'tools/basic-tokenize.mjs') $menu $prg
+        $disk = @("MENU=$prg") + $disk
+    }
+
     node (Join-Path $root 'tools/d64-write.mjs') (Join-Path $out 'tankwars.d64') "TANK WARS $folder" 'TW' @disk
 }
 
