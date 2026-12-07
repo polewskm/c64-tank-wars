@@ -62,8 +62,13 @@ the drive's 80 µs hold in step 5 is what lets the C64 see every bit.
 
 ## Under ATN
 
-- **Start.** The C64 pulls ATN and CLK and releases DATA, waits 1000 µs, then reads DATA. If DATA is high, no
-  device answered: the status gets bit 7, "device not present", and the C64 releases ATN and CLK.
+- **Start.** The C64 pulls CLK, then ATN, and releases DATA: CLK is low before ATN is, so a device that answers
+  ATN at once never takes a CLK that is still high for "ready to send". Before LISTEN and TALK it then waits
+  1000 µs and reads DATA. If DATA is high, no device answered: the status gets bit 7, "device not present", and the
+  C64 releases ATN and CLK.
+- **A number no device has.** Every device acknowledges every command byte, so beside another device the start
+  finds DATA low. After such a LISTEN each byte ends in a write time-out, status bit 0. After such a TALK
+  [the turnaround](#the-turnaround) finds no talker: status bit 7.
 - **A command byte** is sent as [a byte](#a-byte), never with EOI, with ATN held low throughout.
 - **A device** that sees ATN low stops what it is doing on the bus within 1000 µs, releases CLK, pulls DATA and
   listens. When the byte is not for it (another device's number, or a secondary address while it is not
@@ -76,7 +81,10 @@ the drive's 80 µs hold in step 5 is what lets the C64 see every bit.
 After TALK and its secondary address, with ATN still low and the last byte accepted:
 
 1. The C64 pulls DATA, releases ATN, then releases CLK.
-2. The drive, seeing ATN high, pulls CLK and releases DATA within 1000 µs. The C64 waits for CLK to go low.
+2. The drive, seeing ATN high, pulls CLK and releases DATA within 1000 µs, and holds CLK for at least 100 µs before
+   it releases it, for its first byte or because it has nothing to send. The C64 watches CLK with interrupts off,
+   so it sees those 100 µs, for at least 2000 µs. When CLK stays high all that time, no device took the talker's
+   role: the status gets bit 7, "device not present", and the C64 releases DATA.
 3. The drive is the talker and the C64 the listener: the drive sends [bytes](#a-byte).
 
 A drive with nothing to send on that channel, such as after a file that wasn't found, does step 2, holds CLK for

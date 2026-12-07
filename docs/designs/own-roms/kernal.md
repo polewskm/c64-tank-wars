@@ -341,11 +341,12 @@ and 7 only when a new `LISTEN` or `TALK` begins; `open`, `LOAD` and `SAVE` set t
 - **`LOAD`** `$FFD5`, A 0 to load or 1 to verify, X and Y the address to load to when the secondary address is 0:
   store them in `$93` and `$C3/$C4` and jump through `($0330)` to `load`. Devices 0 and 3 are error 9; 1 and 2
   error 5; an empty name is error 8. Print `SEARCHING FOR` and the name. `LISTEN`, `SECOND` `$F0`, the name,
-  `UNLSN`; `TALK`, `TKSA` `$60`; read two bytes with `ACPTR`. Status bit 1 after the first is error 4, after
-  `UNTLK` and the close below. The two bytes are the address, unless the secondary address is 0: then `$C3/$C4`
-  is. Print `LOADING`, or `VERIFYING`. Then for each byte until status bit 6: `STOP`, which ends the load with error
-  0; `ACPTR`; store it, or compare it and set status bit 4 on a difference; move `$AE/$AF` on. `UNTLK`; close with
-  `LISTEN`, `SECOND` `$E0`, `UNLSN`. Return with carry clear and X and Y = `$AE/$AF`.
+  `UNLSN`; `TALK`, `TKSA` `$60`; read two bytes with `ACPTR`. Status bit 7 after `LISTEN` or after `TKSA` is error
+  5, with nothing more sent. Status bit 1 after either byte is error 4, after `UNTLK` and the close below. The two
+  bytes are the address, unless the secondary address is 0: then `$C3/$C4` is. Print `LOADING`, or `VERIFYING`.
+  Then for each byte until status bit 6: `STOP`, which ends the load with error 0; `ACPTR`; store it, or compare it
+  and set status bit 4 on a difference; move `$AE/$AF` on. `UNTLK`; close with `LISTEN`, `SECOND` `$E0`, `UNLSN`.
+  Return with carry clear and X and Y = `$AE/$AF`.
 - **`SAVE`** `$FFD8`, A the zero-page address of the start pointer, X and Y the address after the last byte:
   store them and jump through `($0332)` to `save`. Devices and the empty name as for `LOAD`. Print `SAVING` and the
   name. `LISTEN`, `SECOND` `$F1`, the name, `UNLSN`; status bit 7 is error 5. `LISTEN`, `SECOND` `$61`; `CIOUT` the
