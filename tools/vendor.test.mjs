@@ -6,7 +6,9 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { DOWNLOADS, SOURCES, checkVendored, gitBlobSha, sha256, vendoredFile } from './vendor.mjs';
+import {
+  DOWNLOADS, ROMS_RELEASE, SOURCES, checkVendored, downloadFolders, gitBlobSha, sha256, vendoredFile,
+} from './vendor.mjs';
 
 const root = join(import.meta.dirname, '..');
 
@@ -41,6 +43,21 @@ test("each download's README.md names its source and its SHA-256", () => {
   }
   assert.equal(sha256(new TextEncoder().encode('hello\n')),
     '5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03');
+});
+
+test('the Tank Wars ROMs, their licence and their notices come from the one c64-roms release ROMS_RELEASE names', () => {
+  const roms = DOWNLOADS.filter((download) => download.folder === 'vendor/tank-wars-roms');
+  assert.deepEqual(roms.map(({ name }) => name),
+    ['kernal.rom', 'basic.rom', 'chargen.rom', 'dos1541.rom', 'LICENSE.txt', 'roms/NOTICE.md']);
+  assert.equal(ROMS_RELEASE.repository, 'NCodeGroup/c64-roms');
+  assert.match(ROMS_RELEASE.tag, /^v\d+\.\d+\.\d+$/);
+  const base = `https://github.com/${ROMS_RELEASE.repository}/releases/download/${ROMS_RELEASE.tag}/`;
+  for (const { name, url } of roms) {
+    assert.equal(url, base + name.slice(name.lastIndexOf('/') + 1), `${name} comes from ${ROMS_RELEASE.tag}`);
+  }
+  const readme = readFileSync(join(root, 'vendor', 'tank-wars-roms', 'README.md'), 'utf8');
+  assert.ok(readme.includes(`/releases/tag/${ROMS_RELEASE.tag}`), 'README.md names the release');
+  assert.ok(downloadFolders().includes('vendor/tank-wars-roms'), 'node tools/vendor.mjs fetch takes the folder');
 });
 
 test("NCode Brand's files match the release its lock pins", () => {
