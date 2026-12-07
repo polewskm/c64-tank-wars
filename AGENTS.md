@@ -72,8 +72,9 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   site from it.
 - **Vendored files.** `vendor/` holds other projects' files byte for byte as their pins have them: never edit one by
   hand, except a folder's `README.md`, which names its pins; `./build/test.ps1` fails on a vendored file that
-  differs from its pin. `node tools/vendor.mjs fetch` writes `vc64web/`, `open-roms/` and `imagery/` from `SOURCES`
-  and `DOWNLOADS` in `tools/vendor.mjs`, where a pin moves together with the folder's `README.md`
+  differs from its pin. `node tools/vendor.mjs fetch` writes `vc64web/`, `open-roms/`, `ms-basic/` and `imagery/` from
+  `SOURCES` and `DOWNLOADS` in `tools/vendor.mjs` (`node tools/vendor.mjs fetch vendor/ms-basic` for that folder
+  alone), where a pin moves together with the folder's `README.md`
   ([ADR-1007](docs/decisions/1007-the-web-version-embeds-vc64web-vendored-at-a-pinned-commit.md)), and the weekly
   vendor-updates workflow keeps a `vendor-update` issue open while vc64web's or the Open ROMs' upstream has moved.
   `brand/` changes only through `node vendor/brand/vendoring/vendor-brand.mjs --update <version> --lock
@@ -81,6 +82,12 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   [vendor/brand/README.md](vendor/brand/README.md) shows. The site's `vc64web/index.html` differs from the vendored
   one only by `EMULATOR_PAGE_CHANGES` in `tools/site-build.mjs`: change the emulator's page there, never in
   `vendor/vc64web/` ([ADR-1011](docs/decisions/1011-the-sites-vc64web-page-stays-on-the-site-and-the-games-page-takes-the-visitors-roms.md)).
+- **The ROMs.** `roms/` holds the Tank Wars ROMs, which `tools/roms-build.mjs` builds into `artifacts/roms/`
+  ([ADR-1016](docs/decisions/1016-the-default-roms-are-the-projects-own-built-from-this-repository.md)).
+  [docs/designs/own-roms.md](docs/designs/own-roms.md) and its annexes are their specification, changed in the same
+  pull request as the ROMs. Never open or copy a Commodore ROM, listing or disassembly, or GPL or LGPL code, for
+  them. A change in `roms/basic/` is marked `; C64:`. Test a change to the ROMs with `./build/test.ps1` and try it
+  with `node tools/site-try.mjs` before it lands.
 - **PowerShell.** Write `${env:NAME}:` where a colon follows an environment variable: PowerShell reads `$env:NAME:`
   as one drive-qualified name and prints nothing, and `tools/pages-workflow.test.mjs` fails on it in any workflow.
   `Select-String` matches without regard to case by default, so a check for a name uses `-CaseSensitive` and `\b`,

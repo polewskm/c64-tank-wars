@@ -26,6 +26,8 @@ Once in each clone, run `git config core.hooksPath .githooks`. It turns on `.git
 | Test | `./build/test.ps1` |
 | Format the page's code | `pnpm --dir web format` |
 
+`node tools/roms-build.mjs` builds the Tank Wars ROMs from `roms/` into `artifacts/roms/`, and `tools/roms-*.test.mjs` test them on the test machine in `tools/c64sim/`, which `./build/test.ps1` runs. `node tools/site-try.mjs` tries the built site's ROMs in a browser and needs Chrome or Chromium. Never open or copy a Commodore ROM, a ROM listing or a disassembly of one, or GPL or LGPL code, for the ROMs: they are written from the design's annexes alone. [docs/designs/own-roms.md](docs/designs/own-roms.md#provenance) says what each file may come from.
+
 CI runs the same commands on every pull request, and keeps what they build for 30 days as two artifacts of its run: `c64-tank-wars`, every version folder's programs and disk, and `c64-tank-wars-site`, the web version. To try a pull request's web version, download `c64-tank-wars-site` into a clone's empty `artifacts/site/`, such as with `gh run download <run id> --name c64-tank-wars-site --dir artifacts/site`, then run `node tools/serve.mjs` and open <http://127.0.0.1:8064/>: the page needs a web server, not a file opened from disk.
 
 ## Make a Change
