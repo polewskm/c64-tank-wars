@@ -178,3 +178,39 @@ test('ACPTR from a device that never pulls CLK returns 13 with status bits 1 and
   assert.equal(m.c64.ram[STATUS], 0x42);
   assert.equal(bus.c64Data, true);
 });
+
+test('TALK 9 and TKSA $6F beside a device 8 set status bit 7 and leave the bus released', () => {
+  const { m, bus, received } = setup();
+  m.call(TALK, { a: 9 });
+  assert.equal(m.c64.ram[STATUS], 0);
+  const result = m.call(TKSA, { a: 0x6f, x: 3, y: 4 });
+  assert.deepEqual(received, [
+    { byte: 0x49, atn: true, last: false },
+    { byte: 0x6f, atn: true, last: false },
+  ]);
+  assert.equal(m.c64.ram[STATUS], 0x80);
+  assert.ok(result.cycles > 3000 && result.cycles < 20000, `${result.cycles} cycles`);
+  assert.deepEqual([result.x, result.y], [3, 4]);
+  assert.equal(m.c64.cpu.i, false);
+  assert.deepEqual([bus.c64Atn, bus.c64Clk, bus.c64Data], [false, false, false]);
+});
+
+test('UNTLK and UNLSN pull CLK before ATN', () => {
+  for (const [first, second, third, secondary] of [[TALK, TKSA, UNTLK, 0x6f], [LISTEN, SECOND, UNLSN, 0x6f]]) {
+    const { m, bus } = setup();
+    m.call(first, { a: 8 });
+    m.call(second, { a: secondary });
+    assert.equal(bus.c64Atn, false);
+    const pulled = [];
+    const step = m.c64.step.bind(m.c64);
+    let atn = false;
+    m.c64.step = () => {
+      const added = step();
+      if (bus.c64Atn && !atn) pulled.push(bus.c64Clk);
+      atn = bus.c64Atn;
+      return added;
+    };
+    m.call(third);
+    assert.deepEqual(pulled, [true]);
+  }
+});

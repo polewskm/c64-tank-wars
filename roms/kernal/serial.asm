@@ -51,17 +51,28 @@ second
         jsr iec_send
         jmp iec_atn_rel
 
-; A the whole byte to send to the talker: the secondary address, then the turnaround.
+; A the whole byte to send to the talker: the secondary address, then the turnaround with interrupts off.
+; Status bit 7 when no device pulls CLK: nobody took the talker's role.
 tksa
         clc
         jsr iec_send
+        sei
+        tya
+        pha
         jsr iec_data_pull
         jsr iec_atn_rel
         jsr iec_clk_rel
-iec_turn
-        jsr iec_bus_read
-        and #$40
-        bne iec_turn
+        ldy #255
+        jsr iec_clk_low_wait
+        bcc iec_turned
+        lda $90
+        ora #$80
+        sta $90
+        jsr iec_data_rel
+iec_turned
+        pla
+        tay
+        cli
         rts
 
 ; A a data byte: it is held back until the next one comes, or UNLSN sends it as the last.
@@ -95,11 +106,11 @@ iec_unlsn_bare
 ; UNTALK.
 untlk
         lda #$5f
-; A the command: ATN, the byte, ATN released, and after 100 us CLK and DATA released.
+; A the command: CLK, then ATN, the byte, ATN released, and after 100 us CLK and DATA released.
 iec_release
         pha
-        jsr iec_atn_pull
         jsr iec_clk_pull
+        jsr iec_atn_pull
         jsr iec_data_rel
         pla
         clc

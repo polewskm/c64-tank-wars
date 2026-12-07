@@ -123,6 +123,7 @@ ls_load_ok
         jsr listen
         lda $90
         bpl ls_load_listened
+ls_load_absent
         lda #5
         jmp io_error
 ls_load_listened
@@ -134,6 +135,8 @@ ls_load_listened
         jsr talk
         lda #$60
         jsr tksa
+        lda $90
+        bmi ls_load_absent
         jsr acptr
         sta $ae
         lda $90
