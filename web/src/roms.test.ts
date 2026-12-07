@@ -5,6 +5,7 @@ import { expect, test } from 'vitest';
 import { readPageConfig, STORED_ROMS, toBase64 } from './play';
 import {
   ADOPTED_NAME,
+  DEFAULT_KEY,
   loadRomChoice,
   offeredPrograms,
   ownRomKey,
@@ -39,15 +40,17 @@ function labels(profile: typeof openRoms, slots: Parameters<typeof offeredProgra
   return offeredPrograms(profile, slots, programs).map((p) => p.label);
 }
 
-test('the built-in profiles are Open ROMs and Your own ROMs, and an unknown id gives Open ROMs', () => {
+test('the built-in profiles are Tank Wars ROMs, Open ROMs and Your own ROMs, and an unknown id gives the first', () => {
   expect(ROM_PROFILES.map((p) => [p.id, p.name])).toEqual([
+    ['tank-wars', 'Free: Tank Wars ROMs'],
     ['open-roms', 'Free: MEGA65 Open ROMs'],
     ['own', 'Your own ROMs'],
   ]);
-  expect(profileById('gone').id).toBe('open-roms');
+  expect(profileById('gone').id).toBe('tank-wars');
 });
 
 test('with no slot replaced, a profile offers the programs its own ROMs play', () => {
+  expect(labels(profileById('tank-wars'), [])).toEqual(['Assembly version', 'BASIC version', 'Disk']);
   expect(labels(openRoms, [])).toEqual(['Assembly version']);
   expect(labels(own, [])).toEqual([]);
 });
@@ -101,12 +104,38 @@ test('a stored value that does not parse or has the wrong size counts as no file
 test('the chosen profile is kept, an unknown one falls back to the default, and a fresh visit stores the default', () => {
   expect(loadRomChoice(fakeStorage({ [PROFILE_KEY]: 'own' }).storage).profileId).toBe('own');
   const gone = fakeStorage({ [PROFILE_KEY]: 'gone' });
-  expect(loadRomChoice(gone.storage).profileId).toBe('open-roms');
+  expect(loadRomChoice(gone.storage).profileId).toBe('tank-wars');
   expect(gone.map.get(PROFILE_KEY)).toBe('gone');
   const fresh = fakeStorage();
-  expect(loadRomChoice(fresh.storage).profileId).toBe('open-roms');
-  expect(fresh.map.get(PROFILE_KEY)).toBe('open-roms');
-  expect(loadRomChoice(null)).toEqual({ profileId: 'open-roms', own: { 'open-roms': {}, own: {} } });
+  expect(loadRomChoice(fresh.storage).profileId).toBe('tank-wars');
+  expect(fresh.map.get(PROFILE_KEY)).toBe('tank-wars');
+  expect(fresh.map.get(DEFAULT_KEY)).toBe('tank-wars');
+  expect(loadRomChoice(null)).toEqual({ profileId: 'tank-wars', own: { 'tank-wars': {}, 'open-roms': {}, own: {} } });
+});
+
+test('a visitor who only had the earlier default moves to the new one, once', () => {
+  const earlier = fakeStorage({ [PROFILE_KEY]: 'open-roms' });
+  expect(loadRomChoice(earlier.storage).profileId).toBe('tank-wars');
+  expect(earlier.map.get(PROFILE_KEY)).toBe('tank-wars');
+  expect(earlier.map.get(DEFAULT_KEY)).toBe('tank-wars');
+  earlier.map.set(PROFILE_KEY, 'open-roms');
+  expect(loadRomChoice(earlier.storage).profileId).toBe('open-roms');
+  expect(earlier.map.get(PROFILE_KEY)).toBe('open-roms');
+
+  const replaced = fakeStorage({
+    [PROFILE_KEY]: 'open-roms',
+    [ownRomKey('open-roms', 'basic_rom')]: JSON.stringify({
+      name: 'basic.bin',
+      base64: toBase64(new Uint8Array(8192)),
+    }),
+  });
+  expect(loadRomChoice(replaced.storage).profileId).toBe('open-roms');
+  expect(replaced.map.get(PROFILE_KEY)).toBe('open-roms');
+  expect(replaced.map.get(DEFAULT_KEY)).toBe('tank-wars');
+
+  const chosen = fakeStorage({ [PROFILE_KEY]: 'own' });
+  expect(loadRomChoice(chosen.storage).profileId).toBe('own');
+  expect(chosen.map.get(DEFAULT_KEY)).toBe('tank-wars');
 });
 
 test("a visitor with the emulator's four ROMs keeps them as Your own ROMs", () => {
@@ -126,7 +155,8 @@ test("a visitor with the emulator's four ROMs keeps them as Your own ROMs", () =
     ADOPTED_NAME,
   ]);
   expect(full.map.get(PROFILE_KEY)).toBe('own');
+  expect(full.map.get(DEFAULT_KEY)).toBe('tank-wars');
 
   const { [STORED_ROMS.floppy_rom]: _floppy, ...three } = stored;
-  expect(loadRomChoice(fakeStorage(three).storage).profileId).toBe('open-roms');
+  expect(loadRomChoice(fakeStorage(three).storage).profileId).toBe('tank-wars');
 });

@@ -1,6 +1,17 @@
 {
   "profiles": [
     {
+      "id": "tank-wars",
+      "name": "Free: Tank Wars ROMs",
+      "roms": {
+        "kernal_rom": "tank-wars-roms/kernal.rom",
+        "basic_rom": "tank-wars-roms/basic.rom",
+        "charset_rom": "tank-wars-roms/chargen.rom",
+        "floppy_rom": "tank-wars-roms/dos1541.rom"
+      },
+      "plays": ["tankwars.prg", "tankwars-basic.prg", "tankwars.d64"]
+    },
+    {
       "id": "open-roms",
       "name": "Free: MEGA65 Open ROMs",
       "roms": {
