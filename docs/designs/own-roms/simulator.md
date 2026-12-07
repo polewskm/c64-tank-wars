@@ -56,10 +56,13 @@ input reads 1. With `l`, `h` and `c` the low three bits of the port's value:
 ### I/O
 
 - `$D000`-`$D3FF`, the VIC-II: 64 registers, mirrored. A write stores the byte; a read returns it, except:
-  registers 47 to 63 read `$FF`; `$D011` bit 7 and `$D012` give the raster line; `$D019` reads `$71` with bit 0 clear unless a raster interrupt is latched;
-  `$D01E` and `$D01F` read 0. The raster line advances every 63 cycles and wraps at 312 (PAL), or every 65 cycles
-  at 263 (`ntsc`). When `$D01A` bit 0 is set and the line equals the compare value (`$D012`, bit 8 from `$D011`
-  bit 7, as last written), bit 0 of `$D019` latches and the IRQ line is held until 1 is written to that bit.
+  registers 47 to 63 read `$FF`; `$D011` bit 7 and `$D012` give the raster line; `$D019` reads `$71` while the
+  raster flag is latched and `$70` while it isn't; `$D01E` and `$D01F` read 0. The raster line advances every
+  63 cycles and wraps at 312 (PAL), or every 65 cycles at 263 (`ntsc`). Each time the line advances to the compare
+  value (`$D012`, bit 8 from `$D011` bit 7, as last written), the raster flag, bit 0 of `$D019`, latches,
+  whatever `$D01A` holds, and stays until 1 is written to that bit: a program that leaves the interrupt off
+  polls the flag to wait for a line, as the game's `wait_frame` does. The IRQ line is held while the flag is
+  latched and `$D01A` bit 0 is set.
 - Bad lines: while `$D011` bit 4 is set, on each line from 48 to 247 whose low three bits equal `$D011`'s low three
   bits, the C64's CPU loses 40 cycles: the machine adds them to the C64's cycle count without running it.
 - `$D400`-`$D7FF`, the SID: writes are kept in `sid[0..28]` for tests; reads give 0.
