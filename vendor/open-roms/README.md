@@ -1,6 +1,6 @@
 # Open ROMs
 
-The free KERNAL, BASIC and character ROMs the web version starts with, from the MEGA65 project, vendored for
+The free KERNAL, BASIC and character ROMs the web version offers as a choice, from the MEGA65 project, vendored for
 [ADR-1008](../../docs/decisions/1008-open-roms-boot-the-web-version-and-commodore-roms-come-from-the-visitor.md).
 
 - **Files:** `kernal_generic.rom`, `basic_generic.rom` and `chargen_openroms.rom`, copied unmodified from `bin/` of
