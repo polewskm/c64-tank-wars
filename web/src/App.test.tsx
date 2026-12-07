@@ -31,7 +31,7 @@ function fakeFetch() {
   const urls: string[] = [];
   const fetchBytes = async (url: string) => {
     urls.push(url);
-    return url.endsWith('basic_generic.rom') ? openBasic : new Uint8Array([url.length]);
+    return url.endsWith('basic_generic.rom') || url.endsWith('/basic.rom') ? openBasic : new Uint8Array([url.length]);
   };
   return { urls, fetchBytes };
 }
@@ -48,6 +48,11 @@ function memoryStorage(entries: Record<string, string> = {}) {
     },
   };
   return { map, storage };
+}
+
+// The storage of a visitor who chose Free: MEGA65 Open ROMs after meeting the current default.
+function openRomsChoice(entries: Record<string, string> = {}) {
+  return memoryStorage({ 'tankwars.rom-profile': 'open-roms', 'tankwars.rom-default': 'tank-wars', ...entries });
 }
 
 // A matchMedia that records each query and its `change` listeners, which a test calls to turn the phone.
@@ -92,7 +97,7 @@ async function playing(props: Partial<AppProps> = {}) {
   return post;
 }
 
-test('the page starts the assembly version on the default profile, Free: MEGA65 Open ROMs', async () => {
+test('the page starts the assembly version on the default profile, Free: Tank Wars ROMs', async () => {
   const { urls, fetchBytes } = fakeFetch();
   render(<App config={config} storage={null} fetchBytes={fetchBytes} />);
   const frame = await emulatorFrame();
@@ -100,22 +105,39 @@ test('the page starts the assembly version on the default profile, Free: MEGA65 
     `../vc64web/index.html#${encodeURIComponent('{"navbar":false,"dialog_on_missing_roms":false}')}`,
   );
   expect(urls).toEqual([
-    '../open-roms/kernal_generic.rom',
-    '../open-roms/basic_generic.rom',
-    '../open-roms/chargen_openroms.rom',
+    '../tank-wars-roms/kernal.rom',
+    '../tank-wars-roms/basic.rom',
+    '../tank-wars-roms/chargen.rom',
+    '../tank-wars-roms/dos1541.rom',
     'tankwars.prg',
   ]);
   expect(screen.getByRole('status').textContent).toBe('Assembly version: starting…');
   expect(button('Assembly version').disabled).toBe(false);
-  expect(button('BASIC version').disabled).toBe(true);
-  expect(button('Disk').disabled).toBe(true);
-  expect((screen.getByRole('radio', { name: 'Free: MEGA65 Open ROMs' }) as HTMLInputElement).checked).toBe(true);
-  await waitFor(() => expect(screen.getByText('Plays: Assembly version.')).toBeTruthy());
+  expect(button('BASIC version').disabled).toBe(false);
+  expect(button('Disk').disabled).toBe(false);
+  expect((screen.getByRole('radio', { name: 'Free: Tank Wars ROMs' }) as HTMLInputElement).checked).toBe(true);
+  await waitFor(() => expect(screen.getByText('Plays: Assembly version, BASIC version, Disk.')).toBeTruthy());
   expect(screen.getByRole('link', { name: 'MIT licence' }).getAttribute('href')).toBe('../LICENSE.txt');
   expect(screen.getByRole('link', { name: 'terms' }).getAttribute('href')).toBe('../brand/TRADEMARKS.md');
   expect(screen.getByRole('link', { name: 'their sources' }).getAttribute('href')).toBe('../imagery/README.md');
   expect(screen.getByRole('img', { name: 'A Commodore 64 home computer' })).toBeTruthy();
   expect(screen.getByText(/Commodore 64 is a trademark of its owner/)).toBeTruthy();
+});
+
+test('a visitor who chose Free: MEGA65 Open ROMs starts the assembly version on them', async () => {
+  const { urls, fetchBytes } = fakeFetch();
+  render(<App config={config} storage={openRomsChoice().storage} fetchBytes={fetchBytes} />);
+  await emulatorFrame();
+  expect(urls).toEqual([
+    '../open-roms/kernal_generic.rom',
+    '../open-roms/basic_generic.rom',
+    '../open-roms/chargen_openroms.rom',
+    'tankwars.prg',
+  ]);
+  expect((screen.getByRole('radio', { name: 'Free: MEGA65 Open ROMs' }) as HTMLInputElement).checked).toBe(true);
+  expect(button('Assembly version').disabled).toBe(false);
+  expect(button('BASIC version').disabled).toBe(true);
+  expect(button('Disk').disabled).toBe(true);
 });
 
 test('the page hands the emulator the ROMs and the program once it answers', async () => {
@@ -193,7 +215,7 @@ test("in Your own ROMs, the programs offered follow the visitor's files, which t
 });
 
 test("replacing one slot changes only that slot, marks it, and one click puts the profile's ROM back", async () => {
-  const { map, storage } = memoryStorage();
+  const { map, storage } = openRomsChoice();
   render(<App config={config} storage={storage} fetchBytes={fakeFetch().fetchBytes} />);
   await emulatorFrame();
   const kernalSlot = screen.getByRole('group', { name: 'KERNAL slot' });
@@ -215,7 +237,7 @@ test("replacing one slot changes only that slot, marks it, and one click puts th
 });
 
 test('a ROM file of the wrong size changes nothing and says what is wrong', async () => {
-  const { map, storage } = memoryStorage();
+  const { map, storage } = openRomsChoice();
   render(<App config={config} storage={storage} fetchBytes={fakeFetch().fetchBytes} />);
   await emulatorFrame();
   pickFile('KERNAL (8192 bytes)', new Uint8Array(100), 'short.bin');
@@ -225,7 +247,7 @@ test('a ROM file of the wrong size changes nothing and says what is wrong', asyn
 });
 
 test("a ROM file the browser can't read changes nothing and says so", async () => {
-  const { map, storage } = memoryStorage();
+  const { map, storage } = openRomsChoice();
   render(<App config={config} storage={storage} fetchBytes={fakeFetch().fetchBytes} />);
   await emulatorFrame();
   const file = new File([new Uint8Array(8192)], 'gone.bin');
@@ -239,7 +261,7 @@ test("a ROM file the browser can't read changes nothing and says so", async () =
 });
 
 test("when the browser won't keep a file, it still plays and the panel says so", async () => {
-  const { map, storage } = memoryStorage();
+  const { map, storage } = openRomsChoice();
   storage.setItem = (key, value) => {
     if (key.startsWith('tankwars.rom.')) {
       throw new Error('quota');

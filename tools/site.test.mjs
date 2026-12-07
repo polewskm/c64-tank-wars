@@ -169,7 +169,5 @@ test("each built-in profile's ROMs are built or vendored with their licence, and
     }
   }
   const roms = listFiles(site).filter((file) => /\.(?:rom|bin)$/i.test(file));
-  // The built ROMs are on the site whether or not a profile names them.
-  for (const file of ROM_FILES) named.add(`${ROMS_SITE}/${file}`);
   assert.deepEqual(roms, [...named].sort());
 });

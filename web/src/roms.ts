@@ -14,9 +14,13 @@ export type OwnRoms = Partial<Record<RomKey, OwnRom>>;
 export type RomChoice = { profileId: string; own: Record<string, OwnRoms> };
 
 export const ROM_PROFILES: readonly RomProfile[] = profileData.profiles;
-export const DEFAULT_PROFILE_ID = 'open-roms';
+export const DEFAULT_PROFILE_ID = 'tank-wars';
+// The default before Free: Tank Wars ROMs, which a first visit stored as the chosen profile (ADR-1016).
+const EARLIER_DEFAULT_ID = 'open-roms';
 export const OWN_PROFILE_ID = 'own';
 export const PROFILE_KEY = 'tankwars.rom-profile';
+// Holds the default profile the page last met, so a change of default is seen once.
+export const DEFAULT_KEY = 'tankwars.rom-default';
 export const ADOPTED_NAME = 'Kept by the emulator';
 
 // The slots each program needs: the emulator boots no program without KERNAL, BASIC and character ROMs, and a disk
@@ -130,7 +134,8 @@ export function saveProfileId(storage: RomStorage | null, profileId: string): vo
 }
 
 // The chosen profile and each profile's files. A visitor with no chosen profile whose vc64web storage holds all four
-// ROMs keeps them as Your own ROMs.
+// ROMs keeps them as Your own ROMs. On a visit where the default the page last met isn't the current one, a kept
+// earlier default with no slot replaced becomes the current default, once; every other kept choice stays.
 export function loadRomChoice(storage: RomStorage | null): RomChoice {
   const kept = read(storage, PROFILE_KEY);
   let profileId = kept !== null && ROM_PROFILES.some((profile) => profile.id === kept) ? kept : DEFAULT_PROFILE_ID;
@@ -157,6 +162,18 @@ export function loadRomChoice(storage: RomStorage | null): RomChoice {
       profileId = OWN_PROFILE_ID;
     }
     saveProfileId(storage, profileId);
+  }
+  const met = read(storage, DEFAULT_KEY);
+  if (met !== DEFAULT_PROFILE_ID) {
+    if (kept === EARLIER_DEFAULT_ID && Object.keys(readOwnRoms(storage, EARLIER_DEFAULT_ID)).length === 0) {
+      profileId = DEFAULT_PROFILE_ID;
+      saveProfileId(storage, profileId);
+    }
+    try {
+      storage?.setItem(DEFAULT_KEY, DEFAULT_PROFILE_ID);
+    } catch {
+      // The default is met again on the next visit.
+    }
   }
   return { profileId, own: Object.fromEntries(ROM_PROFILES.map((p) => [p.id, readOwnRoms(storage, p.id)])) };
 }
