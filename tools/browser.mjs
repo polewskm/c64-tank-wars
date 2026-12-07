@@ -22,6 +22,9 @@ export const BROWSER_PATHS = [
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
 ];
 
+// How long evaluate waits for the page's answer.
+export const EVALUATE_SECONDS = 30;
+
 // The browser's path, or null when there is none.
 export function findBrowser(env = process.env, exists = existsSync) {
   if (env.TANKWARS_CHROME) {
@@ -34,7 +37,10 @@ export function findBrowser(env = process.env, exists = existsSync) {
 }
 
 // Starts the browser at path, headless, with a profile of its own. open(url) opens a page and returns
-// { evaluate, close }: evaluate(expression) runs JavaScript in the page, awaits its promise and returns its value.
+// { evaluate, console, reload, close }: evaluate(expression) runs JavaScript in the page, awaits its promise and
+// returns its value, or throws when the page doesn't answer in EVALUATE_SECONDS. console is an array of every line
+// the page and the frames in it have logged, oldest first, which goes on growing across a reload; a dialog the page
+// opens is accepted and adds a line 'dialog: <its text>'. reload() reloads the page.
 // close() ends the browser and removes the profile.
 export async function openBrowser(path) {
   const profile = mkdtempSync(join(tmpdir(), 'tankwars-browser-'));
@@ -65,8 +71,19 @@ export async function openBrowser(path) {
   });
   let lastId = 0;
   const waiting = new Map();
+  const consoles = new Map();
   socket.addEventListener('message', (event) => {
     const message = JSON.parse(event.data);
+    if (message.method === 'Runtime.consoleAPICalled') {
+      const line = message.params.args.map((arg) => String(arg.value ?? arg.description ?? '')).join(' ');
+      consoles.get(message.sessionId)?.push(line);
+      return;
+    }
+    if (message.method === 'Page.javascriptDialogOpening') {
+      consoles.get(message.sessionId)?.push(`dialog: ${message.params.message}`);
+      send('Page.handleJavaScriptDialog', { accept: true }, message.sessionId).catch(() => {});
+      return;
+    }
     const waiter = waiting.get(message.id);
     if (waiter) {
       waiting.delete(message.id);
@@ -84,17 +101,32 @@ export async function openBrowser(path) {
   });
 
   const open = async (url) => {
-    const { targetId } = await send('Target.createTarget', { url });
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+    const lines = [];
+    consoles.set(sessionId, lines);
+    await send('Runtime.enable', {}, sessionId);
+    await send('Page.enable', {}, sessionId);
+    await send('Page.navigate', { url }, sessionId);
     const evaluate = async (expression) => {
-      const answer = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
+      let timer;
+      const late = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`the page didn't answer in ${EVALUATE_SECONDS} s`)),
+          EVALUATE_SECONDS * 1000);
+      });
+      const asked = send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
+      const answer = await Promise.race([asked, late]).finally(() => clearTimeout(timer));
       if (answer.exceptionDetails) {
         const { exception, text } = answer.exceptionDetails;
         throw new Error(exception?.description ?? text);
       }
       return answer.result.value;
     };
-    return { evaluate, close: () => send('Target.closeTarget', { targetId }) };
+    const close = () => {
+      consoles.delete(sessionId);
+      return send('Target.closeTarget', { targetId });
+    };
+    return { evaluate, console: lines, reload: () => send('Page.reload', {}, sessionId), close };
   };
 
   const close = async () => {
