@@ -3,7 +3,7 @@
 ; The 1541's DOS, written from the annexes alone: docs/designs/own-roms/dos1541.md, sections "Hardware", "The ROM's
 ; Start", "The command channel" and "The Main Loop", and docs/designs/own-roms/iec.md. Reset, the main loop, the
 ; command channel and the status text are here; everything that touches the serial bus after reset is in bus.asm and
-; the reading of a sector in disk.asm.
+; the reading of a sector in disk.asm, and the directory, files and channels in files.asm.
 
         .cpu "6502"
 
@@ -42,6 +42,26 @@ src             .word ?
 dst             .word ?
 raw             .fill 5
 codes           .fill 8
+; The directory, files and channels (files.asm): the slot at work and its buffer, then one byte for each of the
+; three slots, then the opening's working variables and two words.
+slot            .byte ?
+buf             .word ?
+slot_state      .fill 3
+slot_channel    .fill 3
+slot_at         .fill 3
+slot_last       .fill 3
+slot_more       .fill 3
+slot_empty      .fill 3
+slot_track      .fill 3
+slot_sector     .fill 3
+pat_at          .byte ?
+pat_end         .byte ?
+want_type       .byte ?
+mode            .byte ?
+entry           .byte ?
+out             .byte ?
+free            .word ?
+spin            .word ?
         .endv
 
 ; The command's bytes (41 at most) and the status text (31 at most).
@@ -91,37 +111,53 @@ dos_clear
         lda #73
         sta status
 
-; Poll bit 7 of $1800: serve ATN, or blink the LED while the status is an error.
+; The main loop: serve ATN when it is low. Otherwise count the polls; every 256th, about 4 ms, turn the motor off two
+; seconds after the last sector was read, and set the LED: blinking while the status is an error, else on while a
+; channel is open, else off.
 main
         lda $1800
         bpl main_idle
         jsr serve_atn
         jmp main
 main_idle
+        inc blink
+        bne main
+        inc blink+1
+        lda $1c00
+        and #$04
+        beq main_led
+        inc spin
+        bne main_led
+        inc spin+1
+        lda spin+1
+        cmp #2
+        bcc main_led
+        lda $1c00
+        and #$fb
+        sta $1c00
+main_led
         lda status
         cmp #20
-        bcc main_led_off
+        bcc main_steady
         cmp #73
         bne main_blink
+main_steady
+        lda slot_state
+        ora slot_state+1
+        ora slot_state+2
+        bne main_led_on
 main_led_off
         lda $1c00
         and #$f7
         sta $1c00
         jmp main
 main_blink
-        inc blink
-        bne main
-        inc blink+1
         lda blink+1
-        and #$20
-        beq main_blink_off
+        and #$40
+        beq main_led_off
+main_led_on
         lda $1c00
         ora #$08
-        bne main_blink_set
-main_blink_off
-        lda $1c00
-        and #$f7
-main_blink_set
         sta $1c00
         jmp main
 
@@ -147,6 +183,14 @@ command_check
         lda cmd_buf
         cmp #$49
         bne command_not_i
+        lda #0
+        sta head_track
+        lda #18
+        sta job_track
+        lda #0
+        sta job_sector
+        jsr read_dir
+        bcs command_none
         lda #0
         jmp set_error
 command_not_i
@@ -308,6 +352,7 @@ messages_end
 
         .include "bus.asm"
         .include "disk.asm"
+        .include "files.asm"
 
         .cerror * > $fffa, "the DOS runs past its vectors"
         .fill $fffa - *, $ff

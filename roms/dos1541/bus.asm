@@ -217,8 +217,7 @@ serve_end
 serve_other
         lda opening
         beq serve_clear
-        lda #70
-        jsr set_error
+        jsr open_channel
 serve_clear
         lda #0
         sta cmd_len
@@ -263,8 +262,7 @@ serve_talk
         beq serve_status
         cmp #$ff
         beq serve_talk_end
-        lda #70
-        jsr set_error
+        jsr send_channel
 serve_talk_end
         lda #0
         sta $1800
@@ -334,8 +332,7 @@ serve_secondary
         lda channel
         cmp #15
         beq serve_ret
-        lda #70
-        jmp set_error
+        jmp close_channel
 serve_open
         lda #1
         sta opening
