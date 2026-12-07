@@ -113,10 +113,10 @@ C64's `bus`; a `SerialBus` of its own when left out) and `disk` what `diskFromD6
   and again at `$8000`-`$BFFF`. Any other address reads `$FF`: the RAM and the VIAs have no mirrors. A write
   anywhere but the RAM and the VIAs does nothing.
 - `Via6522` models registers 0 to 3 (ports and directions), 4 to 7 (timer 1: counter and latch, one-shot or
-  free-running by ACR bit 6), 11 (ACR), 12 (PCR), 13 (the flags: bit 6 timer 1, bit 1 CA1, bit 7 any enabled
-  flag; writing a 1 clears a flag, and so does reading the timer's low counter for bit 6 and reading or writing
-  port A for bit 1) and 14 (the enable mask, set and cleared through bit 7). Either VIA's enabled flag drives the
-  drive CPU's `irq`.
+  free-running by ACR bit 6), 11 (ACR, whose bit 0 the drive reads for VIA 2's port A), 12 (PCR), 13 (the flags:
+  bit 6 timer 1, bit 1 CA1, bit 7 any enabled flag; writing a 1 clears a flag, and so does reading the timer's low
+  counter for bit 6 and reading or writing port A for bit 1) and 14 (the enable mask, set and cleared through
+  bit 7). Either VIA's enabled flag drives the drive CPU's `irq`.
 - A port's pins: a bit whose direction bit is 1 is an output, and drives and reads the bit written; a bit whose
   direction bit is 0 is an input and drives nothing. So "written 1" below means an output bit written 1, and
   each of the drive's outputs is a bit of `orb & ddrb`: after `reset()`, with every bit an input, the drive pulls
@@ -132,7 +132,9 @@ C64's `bus`; a `SerialBus` of its own when left out) and `disk` what `diskFromD6
   and the machine calls it after each C64 instruction: the answer to ATN needs no instruction of the drive's.
 - VIA 2 port B: bits 0 and 1 are the stepper's phase, bit 2 the motor, bit 3 the LED, bit 4 reads 1 (not write
   protected) when a disk is in, bits 5 and 6 the bit rate, bit 7 reads 0 while a sync mark is under the head. Port A
-  reads the last byte read from the disk.
+  reads the last byte read from the disk while VIA 2's ACR bit 0, the port's latch, is set (`$1C0B`). With the bit
+  clear it reads `$00`: a real port then follows the bits passing the head, so a ROM that reads it without the
+  latch reads no byte, and the test machine makes that plain.
 - The head: `halfTrack` runs from 0 (track 1) to 83 and starts at 34 (track 18). Writing a phase one more than the
   last, modulo 4, moves it up one; one less moves it down one; it stops at both ends. The last phase is the one
   port B drove before the write, 0 when the drive is made and after `reset()`. A write that leaves the phase as it

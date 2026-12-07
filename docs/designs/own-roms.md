@@ -53,7 +53,7 @@ Constraints:
 
 - **Licence.** Only MIT-compatible code enters the ROMs. Commodore's ROMs and their disassemblies are neither.
 - **Recognition.** vc64web tells a ROM's kind by its size and first three bytes, and treats ROMs with `$4F $52` at
-  two addresses as another maker's.
+  two addresses as another maker's. It starts the drive's CPU at `$EAA0`, whatever the drive ROM's reset vector holds.
 - **The interface is public.** The memory map, the KERNAL's jump table, the vectors, the serial bus's protocol, the
   disk's format and the chips' registers are documented in manuals, books and datasheets. Programs depend on them,
   so the ROMs keep them.

@@ -22,7 +22,8 @@ The drive's bit 4, ATNA, answers ATN in hardware: the drive pulls DATA whenever 
 moment the C64 pulls ATN, a drive whose ATNA is 0 pulls DATA without running any code.
 
 Read a line twice until two reads agree before trusting it, on both sides: a line can change between the two
-halves of a read.
+halves of a read. A look at one line alone, as in step 4 of [a byte](#a-byte), needs one read: one bit can't be
+half read.
 
 ## Roles and Commands
 
@@ -46,10 +47,14 @@ and its secondary address the roles turn around and the drive talks.
 Between bytes the talker pulls CLK and the listener pulls DATA.
 
 1. **Ready to send.** The talker releases CLK.
-2. **Ready for data.** The listener releases DATA, whenever it is ready: the talker waits without limit.
+2. **Ready for data.** The listener releases DATA, whenever it is ready: the talker waits without limit, and
+   from step 1 until the byte is sent it serves no interrupt. The listener counts steps 3 and 4 from the moment
+   it releases DATA: a talker away in an interrupt then makes the byte look like the last one, or misses the
+   listener's answer in step 4.
 3. **Not the last byte:** the talker pulls CLK within 200 µs of seeing DATA high. Both ROMs here wait about 60 µs.
 4. **The last byte (EOI):** the talker leaves CLK high. When the listener has seen CLK high for 250 µs, it pulls
-   DATA for at least 60 µs and releases it; the talker sees that, waits 40 µs and pulls CLK.
+   DATA for at least 60 µs and releases it; the talker sees that, waits 40 µs and pulls CLK. The talker looks at
+   DATA often enough to see an answer of 60 µs, and records a write time-out when none comes within 2500 µs.
 5. **Eight bits, lowest first.** For each bit the talker, holding CLK, sets DATA: released for a 1, pulled for a 0.
    It waits at least 70 µs, releases CLK, holds everything for at least 80 µs, then pulls CLK and releases DATA.
    The listener reads DATA when it sees CLK go high.
@@ -58,7 +63,9 @@ Between bytes the talker pulls CLK and the listener pulls DATA.
 7. The talker waits at least 100 µs before the next byte.
 
 The times are minimums both ROMs meet with room: the C64's CPU stops for 40 µs at a time while the screen is on, so
-the drive's 80 µs hold in step 5 is what lets the C64 see every bit.
+the drive's 80 µs hold in step 5 is what lets the C64 see every bit. For the answer in step 4 the KERNAL reads
+DATA alone in a loop of 11 cycles, 256 times at most: with a stop between two looks they are 51 µs apart, where
+a loop that reads the port twice, 31 cycles, is 71 µs apart and lets a 60 µs answer pass unseen.
 
 ## Under ATN
 
