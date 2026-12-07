@@ -1,6 +1,6 @@
 # Design: Tank Wars ROMs
 
-- **Status:** Draft
+- **Status:** In progress (phase 1 of 6)
 - **Date:** 2026-12-06
 - **Issue:** none yet
 - **Authors:** Marcin Polewski
@@ -54,6 +54,9 @@ Constraints:
 - **Licence.** Only MIT-compatible code enters the ROMs. Commodore's ROMs and their disassemblies are neither.
 - **Recognition.** vc64web tells a ROM's kind by its size and first three bytes, and treats ROMs with `$4F $52` at
   two addresses as another maker's. It starts the drive's CPU at `$EAA0`, whatever the drive ROM's reset vector holds.
+  `ROM_SIGNATURES` in `tools/roms-build.mjs` holds the sizes and first bytes vc64web takes, the build writes no ROM
+  that fails them, and the bytes stay even when vc64web loads by slot
+  ([#54](https://github.com/polewskm/c64-tank-wars/issues/54)).
 - **The interface is public.** The memory map, the KERNAL's jump table, the vectors, the serial bus's protocol, the
   disk's format and the chips' registers are documented in manuals, books and datasheets. Programs depend on them,
   so the ROMs keep them.
@@ -137,7 +140,9 @@ glyph is drawn here. "Commodore 64" names only the machine the ROMs are for.
   `./build/test.ps1` runs them all.
 - **The real emulator.** `node tools/site-try.mjs` opens the built site in a headless browser and plays each
   program on vc64web with the Tank Wars ROMs, reading the emulator's memory to see the game start. It needs a
-  browser, so a person or an agent runs it before a change to the ROMs lands; `./build/test.ps1` doesn't.
+  browser, so a person or an agent runs it before a change to the ROMs lands; `./build/test.ps1` doesn't. Its `roms`
+  check reads the emulator's console to see that vc64web takes all four ROMs from the page, and again from its own
+  storage after a reload.
 
 ## Security Analysis
 
@@ -182,7 +187,8 @@ glyph is drawn here. "Commodore 64" names only the machine the ROMs are for.
 - **D7.** The first drive ROM reads only. The game loads and never saves; writing comes in phase 4.
 - **D8.** The sources live in `roms/`, the built ROMs in `artifacts/roms/`, and on the site in `tank-wars-roms/`.
 
-The decisions become a record in `docs/decisions/` when phase 1 lands.
+The decisions are recorded in
+[ADR-1016](../decisions/1016-the-default-roms-are-the-projects-own-built-from-this-repository.md).
 
 ## Open Questions
 
@@ -195,8 +201,8 @@ The decisions become a record in `docs/decisions/` when phase 1 lands.
 
 ## Rollout and Phases
 
-Built so far: `tools/basic-port.mjs` and `roms/basic/macros.asm`, with which Microsoft's source assembles under
-64tass to 8455 bytes. Each phase below is a release; its epic is filed when the phase before it lands.
+Phase 1 is built: the test machine, the four ROMs, the build tool, the site's default profile and
+`tools/site-try.mjs`. Each phase below is a release; its epic is filed when the phase before it lands.
 
 1. **The site plays everything.** The four ROMs, the test machine, the tests of the KERNAL, of BASIC V2's
    statements, functions, errors and number formats, of the disk and of the game on PAL and NTSC, and the default
