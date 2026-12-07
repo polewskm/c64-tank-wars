@@ -131,6 +131,22 @@ test('the raster interrupt latches, holds the IRQ and clears on a write to $D019
   assert.equal(c64.read(0xd019) & 1, 0);
 });
 
+test('the raster flag latches with $D01A clear and holds the IRQ only once it is set', () => {
+  const c64 = machine();
+  c64.write(0xd012, 100);
+  assert.equal(c64.read(0xd019), 0x70);
+  stepUntil(c64, () => c64.rasterLine === 100);
+  assert.equal(c64.read(0xd019), 0x71);
+  assert.equal(c64.cpu.irq, false);
+  c64.write(0xd01a, 0x01);
+  assert.equal(c64.cpu.irq, true);
+  c64.write(0xd019, 0x01);
+  assert.equal(c64.read(0xd019), 0x70);
+  assert.equal(c64.cpu.irq, false);
+  stepUntil(c64, () => c64.rasterLine === 101);
+  assert.equal(c64.read(0xd019), 0x70);
+});
+
 test('a bad line adds 40 cycles', () => {
   const c64 = machine();
   c64.write(0xd011, 0x13);

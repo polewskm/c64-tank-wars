@@ -216,7 +216,7 @@ export class C64 {
     while (this.lineCycle >= this.lineCycles) {
       this.lineCycle -= this.lineCycles;
       this.rasterLine = (this.rasterLine + 1) % this.lineCount;
-      if ((this.vic[0x1a] & 1) && this.rasterLine === this.rasterCompare()) this.rasterLatched = true;
+      if (this.rasterLine === this.rasterCompare()) this.rasterLatched = true;
       const line = this.rasterLine;
       if ((this.vic[0x11] & 0x10) && line >= 48 && line <= 247 && (line & 7) === (this.vic[0x11] & 7)) {
         added += BAD_LINE_CYCLES;
