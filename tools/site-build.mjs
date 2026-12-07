@@ -4,8 +4,8 @@
 // Builds the web version into artifacts/site/ (ADR-1007 to ADR-1009, ADR-1011, ADR-1012): each built folder at
 // <folder>/ with its page and programs, the newest folder's page at the root, and once for every page the page's
 // script, styles, fonts and images (from artifacts/web/assets/, which pnpm --dir web build writes), the emulator
-// (vendor/vc64web/), the Open ROMs (vendor/open-roms/), NCode Brand's notices (vendor/brand/) and the photos' credits
-// (vendor/imagery/README.md). The vendored files stay as upstream wrote them, except the emulator's index.html, which
+// (vendor/vc64web/), the Open ROMs (vendor/open-roms/), the Tank Wars ROMs (artifacts/roms/, with the project's licence
+// and roms/NOTICE.md), NCode Brand's notices (vendor/brand/) and the photos' credits (vendor/imagery/README.md). The vendored files stay as upstream wrote them, except the emulator's index.html, which
 // gets the changes in EMULATOR_PAGE_CHANGES. Every path is relative, so the site works at the root of any domain.
 //
 // Usage:
@@ -22,6 +22,12 @@ export const PAGE_BUILD = 'artifacts/web';
 
 // The programs a version folder can have, in the order the page offers them.
 export const PROGRAM_FILES = ['tankwars.prg', 'tankwars-basic.prg', 'tankwars.d64'];
+
+// The Tank Wars ROMs (roms/NOTICE.md): where tools/roms-build.mjs writes them, their folder on the site and the four
+// files the site takes from there.
+export const ROMS = 'artifacts/roms';
+export const ROMS_SITE = 'tank-wars-roms';
+export const ROM_FILES = ['kernal.rom', 'basic.rom', 'chargen.rom', 'dos1541.rom'];
 
 // The notices the page's NCode Brand files need beside them on the site (ADR-1012): the Apache License 2.0, the
 // copyright notice, the trademark terms and each typeface's SIL Open Font License.
@@ -90,6 +96,11 @@ export function buildSite(root, folders) {
   if (!existsSync(join(root, PAGE_BUILD, 'index.html'))) {
     throw new Error(`${PAGE_BUILD}/index.html doesn't exist: build the page first with pnpm --dir web build`);
   }
+  for (const file of ROM_FILES) {
+    if (!existsSync(join(root, ROMS, file))) {
+      throw new Error(`${ROMS}/${file} doesn't exist: build the ROMs first with node tools/roms-build.mjs`);
+    }
+  }
   const site = join(root, SITE);
   rmSync(site, { recursive: true, force: true });
   mkdirSync(site, { recursive: true });
@@ -103,6 +114,12 @@ export function buildSite(root, folders) {
   cpSync(join(root, PAGE_BUILD, 'assets'), join(site, 'assets'), { recursive: true });
   cpSync(join(root, 'vendor', 'vc64web'), join(site, 'vc64web'), { recursive: true });
   cpSync(join(root, 'vendor', 'open-roms'), join(site, 'open-roms'), { recursive: true });
+  mkdirSync(join(site, ROMS_SITE), { recursive: true });
+  for (const file of ROM_FILES) {
+    copyFileSync(join(root, ROMS, file), join(site, ROMS_SITE, file));
+  }
+  copyFileSync(join(root, 'LICENSE.txt'), join(site, ROMS_SITE, 'LICENSE.txt'));
+  copyFileSync(join(root, 'roms', 'NOTICE.md'), join(site, ROMS_SITE, 'NOTICE.md'));
   const emulatorPage = readFileSync(join(root, 'vendor', 'vc64web', 'index.html'), 'utf8');
   writeFileSync(join(site, 'vc64web', 'index.html'), adaptEmulatorPage(emulatorPage));
 

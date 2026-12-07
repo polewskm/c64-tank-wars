@@ -8,7 +8,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { test } from 'node:test';
 import { listIterations } from './iterations.mjs';
-import { BRAND_NOTICES, PAGE_BUILD, PROGRAM_FILES, SITE, adaptEmulatorPage, renderPage } from './site-build.mjs';
+import {
+  BRAND_NOTICES, PAGE_BUILD, PROGRAM_FILES, ROM_FILES, ROMS, ROMS_SITE, SITE, adaptEmulatorPage, renderPage,
+} from './site-build.mjs';
 import { listFiles } from './vendor.mjs';
 
 const root = join(import.meta.dirname, '..');
@@ -37,6 +39,7 @@ test('the site holds exactly the files the build puts there', () => {
   }
   for (const file of listFiles(join(root, 'vendor', 'vc64web'))) expected.push(`vc64web/${file}`);
   for (const file of listFiles(join(root, 'vendor', 'open-roms'))) expected.push(`open-roms/${file}`);
+  for (const file of [...ROM_FILES, 'LICENSE.txt', 'NOTICE.md']) expected.push(`${ROMS_SITE}/${file}`);
   assert.ok(existsSync(site), `${SITE} is missing: run ./build/build.ps1 first`);
   assert.deepEqual(listFiles(site), expected.sort());
 });
@@ -123,6 +126,18 @@ test('the Open ROMs and their licences are on the site', () => {
   }
 });
 
+test('the Tank Wars ROMs, their licence and their notices are on the site', () => {
+  const sizes = { 'kernal.rom': 8192, 'basic.rom': 8192, 'chargen.rom': 4096, 'dos1541.rom': 16384 };
+  for (const [file, size] of Object.entries(sizes)) {
+    const built = siteFile(`${ROMS_SITE}/${file}`);
+    assert.ok(built.equals(readFileSync(join(root, ROMS, file))), `${file} equals the built one`);
+    assert.equal(built.length, size, `${file} is ${size} bytes`);
+  }
+  assert.deepEqual(Object.keys(sizes), ROM_FILES);
+  assert.ok(siteFile(`${ROMS_SITE}/LICENSE.txt`).equals(readFileSync(join(root, 'LICENSE.txt'))));
+  assert.ok(siteFile(`${ROMS_SITE}/NOTICE.md`).equals(readFileSync(join(root, 'roms', 'NOTICE.md'))));
+});
+
 test("NCode Brand's notices and the photos' credits are on the site", () => {
   for (const file of BRAND_NOTICES) {
     const vendored = readFileSync(join(root, 'vendor', 'brand', ...file.split('/')));
@@ -131,13 +146,19 @@ test("NCode Brand's notices and the photos' credits are on the site", () => {
   assert.equal(siteText('imagery/README.md'), vendorText('imagery/README.md'));
 });
 
-test("every built-in ROM profile's ROMs are vendored with their licence, and no other ROM is on the site", () => {
+test("each built-in profile's ROMs are built or vendored with their licence, and no other ROM is on the site", () => {
   const { profiles } = JSON.parse(readFileSync(join(root, 'web', 'src', 'rom-profiles.json'), 'utf8'));
   const named = new Set();
   for (const profile of profiles) {
     for (const path of Object.values(profile.roms)) {
       named.add(path);
       const folder = path.slice(0, path.indexOf('/'));
+      if (folder === ROMS_SITE) {
+        assert.ok(ROM_FILES.includes(path.slice(folder.length + 1)), `${path} is one of the built ROMs`);
+        siteFile(`${ROMS_SITE}/LICENSE.txt`);
+        siteFile(`${ROMS_SITE}/NOTICE.md`);
+        continue;
+      }
       const { files } = JSON.parse(vendorText(`${folder}/vendored.json`));
       assert.ok(path.slice(folder.length + 1) in files, `${path} is in vendor/${folder}/vendored.json`);
       assert.ok('LICENSE' in files, `vendor/${folder}/vendored.json lists a LICENSE`);
@@ -148,5 +169,7 @@ test("every built-in ROM profile's ROMs are vendored with their licence, and no 
     }
   }
   const roms = listFiles(site).filter((file) => /\.(?:rom|bin)$/i.test(file));
+  // The built ROMs are on the site whether or not a profile names them.
+  for (const file of ROM_FILES) named.add(`${ROMS_SITE}/${file}`);
   assert.deepEqual(roms, [...named].sort());
 });

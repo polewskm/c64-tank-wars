@@ -17,8 +17,8 @@ tokenized into artifacts/<folder>/menu.prg and written first on the disk, named 
 Then pnpm installs the web version's packages from web/pnpm-lock.yaml and builds its page into artifacts/web/,
 and tools/site-build.mjs writes the site into artifacts/site/: each folder built at <folder>/ with its page,
 programs and disk, the newest folder's page at the root, and once the page's assets, the emulator from
-vendor/vc64web/, the Open ROMs from vendor/open-roms/ and NCode Brand's notices from vendor/brand/ (ADR-1007 to
-ADR-1009, ADR-1011, ADR-1012). node tools/serve.mjs serves it.
+vendor/vc64web/, the Open ROMs from vendor/open-roms/, the Tank Wars ROMs from artifacts/roms/ with roms/NOTICE.md
+and NCode Brand's notices from vendor/brand/ (ADR-1007 to ADR-1009, ADR-1011, ADR-1012). node tools/serve.mjs serves it.
 
 The ROMs in roms/ are built into artifacts/roms/ by tools/roms-build.mjs: 64tass assembles BASIC and the KERNAL, and
 the character set and the 1541's DOS follow, each checked against what vc64web takes as a ROM.
