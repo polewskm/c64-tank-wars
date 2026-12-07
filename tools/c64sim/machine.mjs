@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: MIT
 
 // The test machine (docs/designs/own-roms/simulator.md, section "Machine"): a C64 stepped with the helpers the ROM
-// tests use, and `loadRoms`, the one function that reads ROM files. The drive comes with a later step.
+// tests use, a 1541 on its bus when a drive ROM is given, and `loadRoms`, the one function that reads ROM files.
 
 import { readFileSync } from 'node:fs';
 import { C64 } from './c64.mjs';
+import { Drive1541 } from './drive1541.mjs';
+import { diskFromD64 } from './gcr.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
 const RETURN_TRAP = 0x033c;
@@ -44,20 +46,31 @@ export function loadRoms(names) {
 
 export class Machine {
   constructor({ kernal, basic, chargen, drive, disk, ntsc = false }) {
-    if (drive) throw new Error('the drive comes with step 28');
     this.disk = disk ?? null;
-    this.drive = null;
     this.c64 = new C64({ kernal, basic, chargen, ntsc });
+    this.drive = drive
+      ? new Drive1541({ rom: drive, bus: this.c64.bus, disk: disk ? diskFromD64(disk) : null })
+      : null;
+  }
+
+  /** Runs one C64 instruction, then the drive until its cycles catch up. */
+  step() {
+    this.c64.step();
+    if (this.drive) {
+      this.drive.watchBus();
+      while (this.drive.cycles < this.c64.cycles) this.drive.step();
+    }
   }
 
   /** Runs the C64 for at least `cycles` cycles. */
   run(cycles) {
     const end = this.c64.cycles + cycles;
-    while (this.c64.cycles < end) this.c64.step();
+    while (this.c64.cycles < end) this.step();
   }
 
   reset() {
     this.c64.reset();
+    if (this.drive) this.drive.reset();
   }
 
   /** Runs until `test(machine)` is true, checked after each instruction. */
@@ -65,7 +78,7 @@ export class Machine {
     const end = this.c64.cycles + limit;
     while (!test(this)) {
       if (this.c64.cycles >= end) throw new Error(`no match after ${limit} cycles; the screen:\n${this.screenText()}`);
-      this.c64.step();
+      this.step();
     }
   }
 

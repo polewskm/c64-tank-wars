@@ -4,8 +4,11 @@
 // The helpers every ROM test uses: labels from the built ROMs' label file, a machine with the Tank Wars ROMs, and a
 // machine that has finished the KERNAL's start-up.
 
-import { existsSync, readFileSync } from 'node:fs';
-import { readLabels } from '../roms-build.mjs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { findTass, readLabels } from '../roms-build.mjs';
 import { Machine } from './machine.mjs';
 
 const ROMS = new URL('../../artifacts/roms/', import.meta.url);
@@ -67,6 +70,40 @@ export function kernalReady(options) {
   const start = label('basic_cold');
   c64.runUntil((m) => m.c64.cpu.pc === start, 3000000);
   return c64;
+}
+
+// Assembles 64tass source in a folder of its own and returns the bytes it writes.
+export function assemble(source) {
+  const folder = mkdtempSync(join(tmpdir(), 'c64sim-'));
+  try {
+    writeFileSync(join(folder, 'source.asm'), source);
+    execFileSync(findTass(), [
+      '--quiet', '--case-sensitive', '-b', '--output', join(folder, 'source.bin'), join(folder, 'source.asm'),
+    ]);
+    return new Uint8Array(readFileSync(join(folder, 'source.bin')));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+// Calls a routine in the machine's drive as a subroutine and returns its registers; steps the drive only.
+export function callDrive(machine, address, { a = 0, x = 0, y = 0 } = {}, limit = 20000000) {
+  const { drive } = machine;
+  const { cpu, ram } = drive;
+  ram[0x0100] = 0x00;
+  ram[0x0100 + cpu.sp] = 0x00;
+  ram[0x0100 + ((cpu.sp - 1) & 0xff)] = 0xff;
+  cpu.sp = (cpu.sp - 2) & 0xff;
+  cpu.pc = address;
+  cpu.a = a;
+  cpu.x = x;
+  cpu.y = y;
+  const start = drive.cycles;
+  while (cpu.pc !== 0x0100) {
+    if (drive.cycles - start >= limit) throw new Error(`the drive did not return after ${limit} cycles`);
+    drive.step();
+  }
+  return { a: cpu.a, x: cpu.x, y: cpu.y, carry: cpu.c, cycles: drive.cycles - start };
 }
 
 // Types one line in direct mode on a cleared screen and runs until READY. shows with the cursor at the start of

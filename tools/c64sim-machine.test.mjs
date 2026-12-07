@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { Drive1541 } from './c64sim/drive1541.mjs';
 import { Machine, loadRoms } from './c64sim/machine.mjs';
 
 // A machine whose ROMs are zeros and whose reset vector points at $0200.
@@ -104,7 +105,24 @@ test('runUntil throws an error that holds the screen text', () => {
   assert.throws(() => machine.runUntil(() => false, 500), (error) => error.message.includes('HI'));
 });
 
-test('a drive is refused until step 28', () => {
-  assert.throws(() => blank({ drive: new Uint8Array(0x4000) }), /the drive comes with step 28/);
+test('a drive ROM puts a drive in the machine, and run steps it with the C64', () => {
   assert.equal(blank().drive, null);
+  const rom = new Uint8Array(0x4000);
+  rom.set([0x4c, 0x00, 0xc0]);
+  rom.set([0x00, 0xc0], 0x3ffc);
+  assert.equal(blank({ drive: rom }).drive.disk, null);
+  const disk = new Uint8Array(readFileSync(new URL('../artifacts/v1/tankwars.d64', import.meta.url)));
+  const machine = blank({ drive: rom, disk });
+  assert.ok(machine.drive instanceof Drive1541);
+  assert.ok(machine.drive.bus === machine.c64.bus);
+  assert.equal(machine.drive.disk.length, 35);
+  assert.equal(machine.drive.cpu.pc, 0xc000);
+  machine.c64.ram.set([0x4c, 0x00, 0x02], 0x0200);
+  machine.run(1000);
+  assert.ok(machine.drive.cycles >= machine.c64.cycles);
+  assert.ok(machine.drive.cycles < machine.c64.cycles + 7);
+  machine.runUntil((m) => m.c64.cycles >= 2000, 5000);
+  assert.ok(machine.drive.cycles >= 2000);
+  machine.reset();
+  assert.equal(machine.drive.cycles, 0);
 });
