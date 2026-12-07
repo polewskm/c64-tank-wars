@@ -524,7 +524,10 @@ export function App({ config, storage, fetchBytes, touch = false, gamepads = noG
           <Typography variant="body2">
             C64 Tank Wars is under the <Link href={at('LICENSE.txt')}>MIT licence</Link>. The emulator is vc64web, under
             the GPL-3.0: <Link href={at('vc64web/README.md')}>its licence and source</Link>. The ROMs it starts with are
-            the MEGA65 project's Open ROMs, under the LGPL-3.0:{' '}
+            the Tank Wars ROMs, NCode Group's C64 ROMs, under the MIT licence; their BASIC is ported from Microsoft's
+            BASIC for the 6502: <Link href={at('tank-wars-roms/LICENSE.txt')}>their licence</Link> and{' '}
+            <Link href={at('tank-wars-roms/roms/NOTICE.md')}>their notices</Link>. The MEGA65 project's Open ROMs, under
+            the LGPL-3.0, are a choice in the ROM panel:{' '}
             <Link href={at('open-roms/README.md')}>their licence and source</Link>.
           </Typography>
           <Typography variant="body2">

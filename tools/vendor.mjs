@@ -3,14 +3,18 @@
 
 // The files the web version takes from other projects, kept under vendor/ byte for byte as their pinned commits
 // have them (ADR-1007, ADR-1008): vc64web's published page and its licence in vendor/vc64web, and the Open ROMs and
-// their licences in vendor/open-roms. The photos in vendor/imagery come from web addresses, each pinned by its
-// SHA-256 in DOWNLOADS. vendor/brand is NCode Brand's, which its own vendor/brand/vendoring/vendor-brand.mjs checks.
+// their licences in vendor/open-roms. The photos in vendor/imagery and the Tank Wars ROMs in vendor/tank-wars-roms
+// (ADR-1016) come from web addresses, each pinned by its SHA-256 in DOWNLOADS. vendor/brand is NCode Brand's, which
+// its own vendor/brand/vendoring/vendor-brand.mjs checks.
 // Each folder's vendored.json lists the pinned commits and the git blob hash of every file, so a check needs no
 // network.
 //
 // Usage:
 //   node tools/vendor.mjs fetch    downloads the pinned files, checks each against its commit's blob hash, writes
 //                                  the folders and their vendored.json, then runs the check
+//   node tools/vendor.mjs fetch <download folder>
+//                                  downloads only that folder's pinned files, such as vendor/tank-wars-roms, then
+//                                  runs the check
 //   node tools/vendor.mjs check    compares the folders with their vendored.json and prints every difference
 
 import { createHash } from 'node:crypto';
@@ -53,8 +57,17 @@ export const SOURCES = [
   },
 ];
 
-// Files taken from a web address, each pinned by its SHA-256 (ADR-1012): the public-domain photos in vendor/imagery,
-// whose README.md names each one's source page, author and licence.
+// The release of NCodeGroup/c64-roms whose files vendor/tank-wars-roms holds (ADR-1016). Every file of that folder
+// comes from this one release, so its pin moves by changing the tag here and each SHA-256 below.
+export const ROMS_RELEASE = { repository: 'NCodeGroup/c64-roms', tag: 'v0.1.0' };
+const ROMS_FOLDER = 'vendor/tank-wars-roms';
+const romsAsset = (asset) =>
+  `https://github.com/${ROMS_RELEASE.repository}/releases/download/${ROMS_RELEASE.tag}/${asset}`;
+
+// Files taken from a web address, each pinned by its SHA-256: the public-domain photos in vendor/imagery, whose
+// README.md names each one's source page, author and licence (ADR-1012), and the Tank Wars ROMs with their licence
+// and notices in vendor/tank-wars-roms (ADR-1016). NOTICE.md goes in roms/, its place in its own repository, so its
+// link to ../LICENSE.txt reaches the licence beside the ROMs.
 export const DOWNLOADS = [
   {
     folder: 'vendor/imagery',
@@ -70,6 +83,42 @@ export const DOWNLOADS = [
       '960px-Commodore-64-1541-Floppy-Drive-01.jpg',
     sha256: 'fe359eb5094163549a9b8815390e2ca6444f6aea73275b19c7cb6aef322907c2',
   },
+  {
+    folder: ROMS_FOLDER,
+    name: 'kernal.rom',
+    url: romsAsset('kernal.rom'),
+    sha256: '2f86ea186ea910f3c70e5984e5d599a2f8071741ef945cfe8141f174b95df554',
+  },
+  {
+    folder: ROMS_FOLDER,
+    name: 'basic.rom',
+    url: romsAsset('basic.rom'),
+    sha256: 'beee230f8791edd41e0fed274c6725eb6ea7253f69f9ec60276b6cafa9394f5f',
+  },
+  {
+    folder: ROMS_FOLDER,
+    name: 'chargen.rom',
+    url: romsAsset('chargen.rom'),
+    sha256: '7cb88c114a77572084a509c040335e7a1dd1ec99cb4833b43563ab1c552c0c71',
+  },
+  {
+    folder: ROMS_FOLDER,
+    name: 'dos1541.rom',
+    url: romsAsset('dos1541.rom'),
+    sha256: 'a6aafa928d81072cbd05b3872dbfd5d03ad0eec2e5ed2d2c3de0956e48d5fc61',
+  },
+  {
+    folder: ROMS_FOLDER,
+    name: 'LICENSE.txt',
+    url: romsAsset('LICENSE.txt'),
+    sha256: '2ae8f05b277feca4d92a42d8602a302b2ee8c082884e78290cf0811db1ff478e',
+  },
+  {
+    folder: ROMS_FOLDER,
+    name: 'roms/NOTICE.md',
+    url: romsAsset('NOTICE.md'),
+    sha256: 'dd0a1b4c9b6c0d3a4246201ce421608c60bd24167bca306f391b6f08cde8d97e',
+  },
 ];
 
 export const MANIFEST = 'vendored.json';
@@ -77,14 +126,14 @@ export const MANIFEST = 'vendored.json';
 const KEPT = ['README.md', MANIFEST];
 const VENDOR = 'vendor';
 // vendor/brand is NCode Brand's: its own vendor/brand/vendoring/vendor-brand.mjs --check covers it (ADR-1012).
-const VENDOR_ENTRIES = ['.gitattributes', 'vc64web', 'open-roms', 'imagery', 'brand'];
+const VENDOR_ENTRIES = ['.gitattributes', 'vc64web', 'open-roms', 'imagery', 'tank-wars-roms', 'brand'];
 const USER_AGENT = 'c64-tank-wars-vendor (https://github.com/polewskm/c64-tank-wars)';
 
 export function sha256(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-function downloadFolders() {
+export function downloadFolders() {
   return [...new Set(DOWNLOADS.map((download) => download.folder))];
 }
 
@@ -202,9 +251,10 @@ export async function fetchVendored(root) {
 }
 
 // Downloads each of DOWNLOADS into root/<folder>/<name>, refusing one whose SHA-256 isn't its pin. Everything in a
-// download folder but its README.md goes first.
-export async function fetchDownloads(root) {
-  for (const folder of downloadFolders()) {
+// download folder but its README.md goes first. With only, a download folder such as 'vendor/tank-wars-roms', it
+// empties and downloads that folder alone.
+export async function fetchDownloads(root, only) {
+  for (const folder of downloadFolders().filter((candidate) => only === undefined || candidate === only)) {
     const dir = join(root, folder);
     mkdirSync(dir, { recursive: true });
     for (const name of readdirSync(dir)) {
@@ -214,12 +264,19 @@ export async function fetchDownloads(root) {
     }
   }
   for (const { folder, name, url, sha256: pinned } of DOWNLOADS) {
+    if (only !== undefined && folder !== only) {
+      continue;
+    }
     const bytes = Buffer.from(await (await get(url, { 'user-agent': USER_AGENT })).arrayBuffer());
     if (sha256(bytes) !== pinned) {
       throw new Error(`${url} doesn't match its pinned SHA-256 ${pinned}: check the file, then pin its new hash in ` +
         'DOWNLOADS in tools/vendor.mjs');
     }
-    writeFileSync(vendoredFile(root, folder, name), bytes);
+    const file = vendoredFile(root, folder, name);
+    mkdirSync(dirname(file), { recursive: true });
+    // The bytes are the pinned file: the check above threw unless their SHA-256 is the pin's, and the name is one of
+    // DOWNLOADS' constants, so no other data from the network reaches the file system.
+    writeFileSync(file, bytes);
   }
 }
 
@@ -294,10 +351,14 @@ async function main(argv) {
     await fetchVendored(root);
     return report(root);
   }
+  if (argv.length === 2 && argv[0] === 'fetch' && downloadFolders().includes(argv[1])) {
+    await fetchDownloads(root, argv[1]);
+    return report(root);
+  }
   if (argv.length === 1 && argv[0] === 'check') {
     return report(root);
   }
-  console.error('Usage: node tools/vendor.mjs fetch | check');
+  console.error('Usage: node tools/vendor.mjs fetch [<download folder>] | check');
   return 1;
 }
 

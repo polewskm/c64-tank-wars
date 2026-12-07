@@ -72,8 +72,9 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   site from it.
 - **Vendored files.** `vendor/` holds other projects' files byte for byte as their pins have them: never edit one by
   hand, except a folder's `README.md`, which names its pins; `./build/test.ps1` fails on a vendored file that
-  differs from its pin. `node tools/vendor.mjs fetch` writes `vc64web/`, `open-roms/` and `imagery/` from `SOURCES`
-  and `DOWNLOADS` in `tools/vendor.mjs`, where a pin moves together with the folder's `README.md`
+  differs from its pin. `node tools/vendor.mjs fetch` writes `vc64web/`, `open-roms/`, `imagery/` and
+  `tank-wars-roms/` from `SOURCES` and `DOWNLOADS` in `tools/vendor.mjs` (`node tools/vendor.mjs fetch
+  vendor/tank-wars-roms` for a download folder alone), where a pin moves together with the folder's `README.md`
   ([ADR-1007](docs/decisions/1007-the-web-version-embeds-vc64web-vendored-at-a-pinned-commit.md)), and the weekly
   vendor-updates workflow keeps a `vendor-update` issue open while vc64web's or the Open ROMs' upstream has moved.
   `brand/` changes only through `node vendor/brand/vendoring/vendor-brand.mjs --update <version> --lock
@@ -81,6 +82,14 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   [vendor/brand/README.md](vendor/brand/README.md) shows. The site's `vc64web/index.html` differs from the vendored
   one only by `EMULATOR_PAGE_CHANGES` in `tools/site-build.mjs`: change the emulator's page there, never in
   `vendor/vc64web/` ([ADR-1011](docs/decisions/1011-the-sites-vc64web-page-stays-on-the-site-and-the-games-page-takes-the-visitors-roms.md)).
+- **The ROMs.** The site's default ROMs are the files of one release of
+  [NCodeGroup/c64-roms](https://github.com/NCodeGroup/c64-roms), vendored in `vendor/tank-wars-roms/` and pinned by
+  `ROMS_RELEASE` and `DOWNLOADS` in `tools/vendor.mjs`
+  ([ADR-1016](docs/decisions/1016-the-site-takes-its-default-roms-from-c64-roms-releases-pinned-by-sha-256.md)).
+  This repository holds no ROM source, build or test: change a ROM in that repository, then pin its new release
+  here. Never open or copy a Commodore ROM, listing or disassembly here. Before a new pin, a change to
+  `web/src/play.ts` or a vc64web update lands, play the built site with `node tools/site-try.mjs`, which needs
+  Chrome, Chromium or Edge.
 - **PowerShell.** Write `${env:NAME}:` where a colon follows an environment variable: PowerShell reads `$env:NAME:`
   as one drive-qualified name and prints nothing, and `tools/pages-workflow.test.mjs` fails on it in any workflow.
   `Select-String` matches without regard to case by default, so a check for a name uses `-CaseSensitive` and `\b`,

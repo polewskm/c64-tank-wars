@@ -39,11 +39,13 @@ folder's files too, such as <https://c64.ncode.io/v1/tankwars.d64>, <https://c64
   [the Ultimate 64's manual](https://1541u-documentation.readthedocs.io/en/latest/ultimate64-manual.html) describes.
 - **In a browser:** <https://c64.ncode.io/> plays the newest version, and each version folder has a page of its own,
   such as <https://c64.ncode.io/v1/>, which each release's notes link. The page's ROM panel offers ROM profiles, each
-  naming a ROM for the emulator's KERNAL, BASIC, character set and 1541 drive slots: **Free: MEGA65 Open ROMs**, the
-  default, starts the assembly version at once, and **Your own ROMs** plays every program once its four slots hold your
-  own Commodore ROM files. In any profile you can replace any slot with a file of your own, which stays in your
-  browser, kept for that profile; the page then offers each program whose slots are all filled, and warns when only one
-  of KERNAL and BASIC is replaced, since each BASIC calls into its own KERNAL. Click the C64's screen and play with the
+  naming a ROM for the emulator's KERNAL, BASIC, character set and 1541 drive slots: **Free: Tank Wars ROMs**, the
+  default, starts all three programs at once on NCode Group's MIT-licensed
+  [C64 ROMs](vendor/tank-wars-roms/README.md), **Free: MEGA65 Open ROMs** starts the assembly version, and **Your own
+  ROMs** plays every program once its four slots hold your own Commodore ROM files. In any profile you can replace
+  any slot with a file of your own, which stays in your browser, kept for that profile; the page then offers each
+  program whose slots are all filled, and warns when only one of KERNAL and BASIC is replaced, since each BASIC calls
+  into its own KERNAL. Click the C64's screen and play with the
   keys below, or with a gamepad: its left stick or d-pad, and A, B, X, Y, a shoulder button or a trigger to fire. On a
   touch screen, the page shows a joystick and a Fire button by the C64's screen.
 - **C64 Online,** <https://c64online.com/c64-online-emulator/>, brings its own ROMs and runs all three files:
@@ -73,7 +75,7 @@ Hit the other tank to win.
 | Where | How it was tried | Assembly version | BASIC version | The disk's menu |
 | --- | --- | --- | --- | --- |
 | VICE | PAL and NTSC, with the keys and a joystick in each port, when the menu was written ([#22](https://github.com/polewskm/c64-tank-wars/issues/22)); the programs haven't changed since v1.1.0 | Starts | Starts | Starts both |
-| The site, <https://c64.ncode.io/v1/> | v1.3.0, in a new headless Chrome 158 profile | Starts at once | Not tried: it needs your own Commodore ROMs | Not tried: it needs your own Commodore ROMs |
+| The site, <https://c64.ncode.io/v1/> | The built site on the Tank Wars ROMs v0.1.0, with `node tools/site-try.mjs` in a new headless Chrome 158 profile | Starts at once | Starts | Starts, and starts the assembly version |
 | C64 Online | v1.3.0's files, picked with its Load Program button, in a new headless Chrome 158 profile | Starts | Starts | Starts both |
 | VirtualC64 Web | The links above, in a new headless Chrome 158 profile | Starts at once on Open ROMs | Stops with `?NOT IMPLEMENTED ERROR IN 30` on Open ROMs; not tried with Commodore ROMs | Asks for ROMs; not tried with Commodore ROMs |
 | C64 Ultimate | Not tried yet | – | – | – |
@@ -134,11 +136,13 @@ The workflow files come from a Copier template, which owns them: never edit `.te
 
 C64 Tank Wars is licensed under the [MIT License](LICENSE.txt).
 
-The web version's emulator, [vc64web](vendor/vc64web/README.md), is under the GPL-3.0, and the
-[Open ROMs](vendor/open-roms/README.md) it starts with under the LGPL-3.0, each vendored unmodified with its
-licence. Its page is styled with [NCode Brand](vendor/brand/README.md): its code and data are under the Apache
-License 2.0 and its fonts under the SIL Open Font License 1.1, while the NCode names and the `{N}` mark are NCode
-Group's trademarks, used as its terms allow. The page's title is set in Style's C64 Pro Mono, which vc64web ships
-and whose licence lets a page embed it unchanged. The [photos](vendor/imagery/README.md) of the Commodore 64 and
-the 1541 are Evan-Amos's, in the public domain. Commodore 64 is a trademark of its owner; C64 Tank Wars is
-not affiliated with or endorsed by it.
+The web version starts with the [Tank Wars ROMs](vendor/tank-wars-roms/README.md), NCode Group's C64 ROMs from
+[NCodeGroup/c64-roms](https://github.com/NCodeGroup/c64-roms), under the MIT License, whose BASIC is ported from
+Microsoft's MIT-licensed BASIC for the 6502. Its emulator, [vc64web](vendor/vc64web/README.md), is under the
+GPL-3.0, and it offers the [Open ROMs](vendor/open-roms/README.md), under the LGPL-3.0, as a choice. Each is vendored
+unmodified with its licence. Its page is styled with [NCode Brand](vendor/brand/README.md): its code and data are
+under the Apache License 2.0 and its fonts under the SIL Open Font License 1.1, while the NCode names and the `{N}`
+mark are NCode Group's trademarks, used as its terms allow. The page's title is set in Style's C64 Pro Mono, which
+vc64web ships and whose licence lets a page embed it unchanged. The [photos](vendor/imagery/README.md) of the
+Commodore 64 and the 1541 are Evan-Amos's, in the public domain. Commodore 64 is a trademark of its owner; C64 Tank
+Wars is not affiliated with or endorsed by it.

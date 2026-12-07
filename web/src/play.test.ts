@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { expect, test } from 'vitest';
-import { EMULATOR_CONFIG, emulatorUrl, loadMessage, readPageConfig, toBase64 } from './play';
+import { DISK_START, EMULATOR_CONFIG, emulatorUrl, loadMessage, readPageConfig, toBase64 } from './play';
 
 function hashConfig(url: string): unknown {
   return JSON.parse(decodeURIComponent(url.slice(url.indexOf('#') + 1)));
@@ -37,6 +37,15 @@ test('loadMessage carries the ROMs, the program and its name', () => {
     file,
     file_name: 'tankwars.prg',
   });
+});
+
+test("the disk start waits for BASIC's end-of-program pointer, not for the emulator's bus count", () => {
+  expect(DISK_START).toContain('wasm_peek(45)');
+  expect(DISK_START).toContain('load"*",8');
+  expect(DISK_START).toContain("'run'=>Enter");
+  expect(DISK_START).not.toContain('disk_loading_finished');
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (body: string) => unknown;
+  expect(() => new AsyncFunction(DISK_START)).not.toThrow();
 });
 
 test('readPageConfig reads the settings site-build.mjs writes, in their order', () => {

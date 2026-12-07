@@ -1,6 +1,6 @@
 # 1015. The web version's page offers ROM profiles, and any slot takes the visitor's own ROM
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1016)
 - **Date:** 2026-12-06
 - **Deciders:** Marcin Polewski
 - **Amends:** 1008, 1011

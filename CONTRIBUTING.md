@@ -26,6 +26,8 @@ Once in each clone, run `git config core.hooksPath .githooks`. It turns on `.git
 | Test | `./build/test.ps1` |
 | Format the page's code | `pnpm --dir web format` |
 
+`node tools/site-try.mjs` plays the built site in a headless browser on its default ROMs, and needs Chrome, Chromium or Edge. Those ROMs are the files of a release of [NCodeGroup/c64-roms](https://github.com/NCodeGroup/c64-roms), vendored in `vendor/tank-wars-roms/`: propose a change to a ROM in that repository, never here.
+
 CI runs the same commands on every pull request, and keeps what they build for 30 days as two artifacts of its run: `c64-tank-wars`, every version folder's programs and disk, and `c64-tank-wars-site`, the web version. To try a pull request's web version, download `c64-tank-wars-site` into a clone's empty `artifacts/site/`, such as with `gh run download <run id> --name c64-tank-wars-site --dir artifacts/site`, then run `node tools/serve.mjs` and open <http://127.0.0.1:8064/>: the page needs a web server, not a file opened from disk.
 
 ## Make a Change
