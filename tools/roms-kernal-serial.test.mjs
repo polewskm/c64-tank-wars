@@ -24,7 +24,8 @@ const STATUS = 0x90;
 // releases DATA when CLK goes high, takes EOI when CLK stays high for 200 cycles, reads DATA on each of eight
 // rising CLK edges, lowest bit first, and pulls DATA again. After TALK and a secondary address it does the
 // turnaround, holds CLK for 100 cycles and lets go: it has nothing to send.
-function setup({ present = true } = {}) {
+// With readyAfter it lets that many cycles pass, outside ATN, before it releases DATA for a byte.
+function setup({ present = true, readyAfter = 0 } = {}) {
   const m = kernalReady();
   const { c64 } = m;
   c64.cpu.i = false;
@@ -40,6 +41,7 @@ function setup({ present = true } = {}) {
     let clk = false;
     let talking = false;
     let command = 0;
+    let since = null;
     const finish = () => {
       bus.driveData = true;
       received.push({ byte, atn: bus.atnLow, last });
@@ -73,7 +75,9 @@ function setup({ present = true } = {}) {
       }
       atn = atnLow;
       if (state === 'start' && bus.c64Clk) state = 'ready';
-      if (state === 'ready' && !bus.c64Clk) {
+      if (state === 'ready' && !bus.c64Clk && since === null) since = now;
+      if (state === 'ready' && !bus.c64Clk && now - since >= (atnLow ? 0 : readyAfter)) {
+        since = null;
         bus.driveData = false;
         mark = now;
         last = false;
@@ -143,6 +147,21 @@ test('LISTEN, SECOND, three CIOUTs and UNLSN send the commands under ATN and the
   ]);
   assert.equal(m.c64.ram[STATUS], 0);
   assert.deepEqual([bus.c64Atn, bus.c64Clk, bus.c64Data], [false, false, false]);
+});
+
+test('the last byte goes out with EOI however long the listener takes to get ready', () => {
+  for (let readyAfter = 20000; readyAfter < 37000; readyAfter += 50) {
+    const { m, received } = setup({ readyAfter });
+    m.call(LISTEN, { a: 8 });
+    m.call(SECOND, { a: 0xf0 });
+    m.call(CIOUT, { a: 0x2a });
+    m.call(UNLSN);
+    assert.deepEqual(received.slice(2), [
+      { byte: 0x2a, atn: false, last: true },
+      { byte: 0x3f, atn: true, last: false },
+    ], `ready after ${readyAfter} cycles`);
+    assert.equal(m.c64.ram[STATUS], 0, `ready after ${readyAfter} cycles`);
+  }
 });
 
 test('CIOUT keeps A, X and Y', () => {

@@ -182,7 +182,8 @@ iec_got
         lda $a4
         rts
 
-; A the byte, carry set to send it as the last one. Waits for the listener without limit, with an interrupt window.
+; A the byte, carry set to send it as the last one. Waits for the listener without limit and serves no interrupt:
+; one between CLK going high and the wait below would hide the listener's answer to EOI.
 iec_send
         sta $a3
         lda #0
@@ -196,21 +197,17 @@ iec_send
         jsr iec_clk_rel
 iec_send_ready
         jsr iec_bus_read
-        bmi iec_send_go
-        cli
-        nop
-        sei
-        jmp iec_send_ready
-iec_send_go
+        bpl iec_send_ready
         lda $a5
         bne iec_send_eoi
         lda #11
         jsr iec_delay
         jmp iec_send_bits
 iec_send_eoi
-        ldy #255
+        ldy #0
+; DATA alone, in one read: a look every 11 cycles sees an answer of 60 cycles past a bad line.
 iec_send_ack
-        jsr iec_bus_read
+        lda $dd00
         bpl iec_send_acked
         dey
         bne iec_send_ack

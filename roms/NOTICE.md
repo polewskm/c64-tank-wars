@@ -1,6 +1,6 @@
 # Tank Wars ROMs: notices
 
-The Tank Wars ROMs are Copyright © Marcin Polewski, under the MIT License: [LICENSE.txt](LICENSE.txt) holds it.
+The Tank Wars ROMs are Copyright © Marcin Polewski, under the MIT License: [LICENSE.txt](../LICENSE.txt) holds it.
 
 ## Microsoft BASIC
 

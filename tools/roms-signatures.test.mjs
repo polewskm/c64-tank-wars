@@ -59,3 +59,12 @@ test('the bytes the signatures stand on are never run', async () => {
   const reset = dos[0x3ffc] | (dos[0x3ffd] << 8);
   assert.ok(reset >= 0xc003 && reset <= 0xfff9, `reset vector $${reset.toString(16)}`);
 });
+
+test("the drive's ROM starts at $EAA0, where vc64web starts the drive's CPU", async () => {
+  const { dir } = await buildRoms(root);
+  const dos = readFileSync(join(dir, 'dos1541.rom'));
+  assert.equal(dos[0x3ffc] | (dos[0x3ffd] << 8), 0xeaa0);
+  assert.equal(dos[0x2aa0], 0x4c);
+  const target = dos[0x2aa1] | (dos[0x2aa2] << 8);
+  assert.ok(target >= 0xc003 && target < 0xeaa0, `$EAA0 jumps to $${target.toString(16)}`);
+});

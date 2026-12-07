@@ -93,6 +93,8 @@ dos_clear
         sta $1c02
         lda #$ee
         sta $1c0c
+        lda #$01
+        sta $1c0b
         lda #$7f
         sta $180e
         sta $1c0e
@@ -354,6 +356,13 @@ messages_end
         .include "disk.asm"
         .include "files.asm"
 
+        .cerror * > $eaa0, "the DOS runs past its start at $EAA0"
+        .fill $eaa0 - *, $ff
+
+; The start, at $EAA0: the reset vector names it, and vc64web starts the drive's CPU there whatever the vector holds.
+dos_start
+        jmp dos_reset
+
         .cerror * > $fffa, "the DOS runs past its vectors"
         .fill $fffa - *, $ff
-        .word dos_rti, dos_reset, dos_rti
+        .word dos_rti, dos_start, dos_rti

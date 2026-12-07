@@ -46,7 +46,7 @@ export class Drive1541 {
       writeB: (value) => this.writePortB1(value),
     });
     this.via2 = new Via6522({
-      readA: () => this.lastByte,
+      readA: () => ((this.via2.acr & 0x01) !== 0 ? this.lastByte : 0x00),
       readB: () => this.readPortB2(),
       writeB: (value) => this.writePortB2(value),
     });

@@ -53,11 +53,13 @@ function machine(code, disk) {
 }
 
 // Code that finds a header block's ten bytes under the head and stores them at $0200.
-function readHeader(control) {
+function readHeader(control, latch = '$01') {
   return `        lda #$6f
         sta $1c02
         lda #$ee
         sta $1c0c
+        lda #${latch}
+        sta $1c0b
         lda #${control}
         sta $1c00
 sync    bit $1c00
@@ -237,6 +239,16 @@ test('no sync is seen with the wrong bit rate, no motor, no disk or between trac
   const wrong = never('$24', GAME);
   assert.equal(wrong.read(0x1c01), 0);
   assert.equal(wrong.read(0x1c00) & 0x80, 0x80);
+});
+
+test('port A reads the byte under the head only while VIA 2 latches it', () => {
+  const m = machine(readHeader('$44', '$00'), GAME);
+  assert.throws(() => callDrive(m, 0xc000, {}, 400000), /the drive did not return after 400000 cycles/);
+  assert.ok(m.drive.position > 14000);
+  assert.equal(m.drive.read(0x1c01), 0);
+  m.drive.write(0x1c0b, 0x01);
+  assert.equal(m.drive.read(0x1c01), m.drive.lastByte);
+  assert.notEqual(m.drive.lastByte, 0);
 });
 
 test("a byte's time is the track's", () => {
