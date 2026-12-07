@@ -107,7 +107,7 @@ for (const ntsc of [false, true]) {
   });
 
   for (const [source, message] of DEVICES) {
-    test(`${name}: ${source} gives ${message}`, { todo: 'step 27' }, () => {
+    test(`${name}: ${source} gives ${message}`, () => {
       const m = booted({ ntsc });
       const screen = rows(m, [source], 9);
       assert.deepEqual(screen.slice(5, 10), ['READY.', source, '', message, 'READY.']);
