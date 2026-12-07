@@ -35,9 +35,14 @@ export const PROGRAMS: readonly Omit<Program, 'path'>[] = [
   { file: 'tankwars.d64', label: 'Disk' },
 ];
 
+// The script types LOAD"*",8, waits until BASIC's end-of-program pointer at $2D/$2E moves, for up to a minute, and
+// types RUN. It doesn't use the emulator's disk_loading_finished(), which counts bus activity a DOS need not show.
 export const DISK_START =
   'await wasm_ready_after_reset();await action("500ms");' +
-  "await action(`'load\"*\",8'=>Enter`);await disk_loading_finished();await action(`'run'=>Enter`);";
+  'const top=()=>wasm_peek(45)+256*wasm_peek(46);const empty=top();' +
+  'await action(`\'load"*",8\'=>Enter`);' +
+  'for(let i=0;i<600&&top()===empty;i++){await sleep(100);}' +
+  'if(top()!==empty){await action("500ms");await action(`\'run\'=>Enter`);}';
 
 // The page's settings, which tools/site-build.mjs writes on its root element: data-version, data-shared (the path
 // from the page to the site's root) and data-programs (the paths of the folder's programs, separated by spaces).

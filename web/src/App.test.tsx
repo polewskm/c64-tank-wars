@@ -119,6 +119,7 @@ test('the page starts the assembly version on the default profile, Free: Tank Wa
   await waitFor(() => expect(screen.getByText('Plays: Assembly version, BASIC version, Disk.')).toBeTruthy());
   expect(screen.getByRole('link', { name: 'MIT licence' }).getAttribute('href')).toBe('../LICENSE.txt');
   expect(screen.getByRole('link', { name: 'terms' }).getAttribute('href')).toBe('../brand/TRADEMARKS.md');
+  expect(screen.getByRole('link', { name: 'their notices' }).getAttribute('href')).toBe('../tank-wars-roms/NOTICE.md');
   expect(screen.getByRole('link', { name: 'their sources' }).getAttribute('href')).toBe('../imagery/README.md');
   expect(screen.getByRole('img', { name: 'A Commodore 64 home computer' })).toBeTruthy();
   expect(screen.getByText(/Commodore 64 is a trademark of its owner/)).toBeTruthy();
