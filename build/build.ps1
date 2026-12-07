@@ -17,8 +17,9 @@ tokenized into artifacts/<folder>/menu.prg and written first on the disk, named 
 Then pnpm installs the web version's packages from web/pnpm-lock.yaml and builds its page into artifacts/web/,
 and tools/site-build.mjs writes the site into artifacts/site/: each folder built at <folder>/ with its page,
 programs and disk, the newest folder's page at the root, and once the page's assets, the emulator from
-vendor/vc64web/, the Open ROMs from vendor/open-roms/ and NCode Brand's notices from vendor/brand/ (ADR-1007 to
-ADR-1009, ADR-1011, ADR-1012). node tools/serve.mjs serves it.
+vendor/vc64web/, the Tank Wars ROMs from vendor/tank-wars-roms/, the Open ROMs from vendor/open-roms/ and NCode
+Brand's notices from vendor/brand/ (ADR-1007 to ADR-1009, ADR-1011, ADR-1012, ADR-1016). node tools/serve.mjs serves
+it.
 
 64tass is found on PATH, or at the path in the TASS64 environment variable. Node.js is found on PATH, or through
 .template/Use-Node.ps1 where the project has it. pnpm is found on PATH.
