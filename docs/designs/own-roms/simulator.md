@@ -96,26 +96,49 @@ pulls a line.
 
 ## Drive
 
-`new Drive1541({ rom, device = 8 })`, with `rom` 16384 bytes.
+`new Drive1541({ rom, device = 8, bus, disk })`: `rom` is 16384 bytes, `bus` the serial bus the drive is on (the
+C64's `bus`; a `SerialBus` of its own when left out) and `disk` what `diskFromD64` returns, or `null` for no disk.
 
+- Members: `cpu`, `ram` (2048 bytes), `via1`, `via2`, `bus`, `disk`, `read(address)` and `write(address, value)`
+  (memory as the drive's CPU sees it), `halfTrack`, `motor` and `led` (booleans), `position`, `cycles`, `step()`,
+  `watchBus()` and `reset()`.
+- `step()` runs one instruction of the drive's CPU, or takes a pending interrupt, adds the cycles it took to
+  `cycles`, counts them on both VIAs' timers, turns the disk by them and returns them. `reset()` resets both VIAs
+  and the CPU, sets `cycles` to 0, turns the motor and the LED off and releases the bus; the RAM, `halfTrack` and
+  `position` stay as they are, and port A reads `$00` with no sync seen until the next byte passes the head.
 - Memory: RAM at `$0000`-`$07FF`; VIA 1 at `$1800`-`$180F`; VIA 2 at `$1C00`-`$1C0F`; the ROM at `$C000`-`$FFFF`,
-  and again at `$8000`-`$BFFF`. Any other address reads `$FF`.
+  and again at `$8000`-`$BFFF`. Any other address reads `$FF`: the RAM and the VIAs have no mirrors. A write
+  anywhere but the RAM and the VIAs does nothing.
 - `Via6522` models registers 0 to 3 (ports and directions), 4 to 7 (timer 1: counter and latch, one-shot or
   free-running by ACR bit 6), 11 (ACR), 12 (PCR), 13 (the flags: bit 6 timer 1, bit 1 CA1, bit 7 any enabled
   flag; writing a 1 clears a flag, and so does reading the timer's low counter for bit 6 and reading or writing
   port A for bit 1) and 14 (the enable mask, set and cleared through bit 7). Either VIA's enabled flag drives the
   drive CPU's `irq`.
+- A port's pins: a bit whose direction bit is 1 is an output, and drives and reads the bit written; a bit whose
+  direction bit is 0 is an input and drives nothing. So "written 1" below means an output bit written 1, and
+  each of the drive's outputs is a bit of `orb & ddrb`: after `reset()`, with every bit an input, the drive pulls
+  no line, the phase is 0, the motor and the LED are off and the bit rate is `00`. An input the lists below give
+  no reading for reads 1.
 - VIA 1 port B: bit 0 reads 1 while `data` is low; bit 1 written 1 pulls `data`; bit 2 reads 1 while `clk` is low;
   bit 3 written 1 pulls `clk`; bit 4 is ATNA; bits 5 and 6 read `device - 8`; bit 7 reads 1 while `atn` is low. The
   drive also pulls `data` whenever bit 7's state differs from ATNA: the hardware's answer to ATN. CA1 is flagged
-  when `atn` goes low.
+  when `atn` goes low. Bits 0 and 2 read the lines as they stand, the drive's own pull included.
+- `watchBus()` brings the drive up to date with the lines: it flags CA1 when `atn` is low and was high at the
+  call before, pulls or releases `data` by bit 1 and by ATNA against `atn`, and sets the CPU's `irq`. The drive
+  calls it when VIA 1's port B or its direction is written and before and after each instruction in `step()`,
+  and the machine calls it after each C64 instruction: the answer to ATN needs no instruction of the drive's.
 - VIA 2 port B: bits 0 and 1 are the stepper's phase, bit 2 the motor, bit 3 the LED, bit 4 reads 1 (not write
   protected) when a disk is in, bits 5 and 6 the bit rate, bit 7 reads 0 while a sync mark is under the head. Port A
   reads the last byte read from the disk.
 - The head: `halfTrack` runs from 0 (track 1) to 83 and starts at 34 (track 18). Writing a phase one more than the
-  last, modulo 4, moves it up one; one less moves it down one; it stops at both ends. An odd `halfTrack` is between
-  tracks and reads nothing.
-- The disk turns while the motor bit is set. `diskFromD64(bytes)` gives each of the 35 tracks as a ring of GCR
+  last, modulo 4, moves it up one; one less moves it down one; it stops at both ends. The last phase is the one
+  port B drove before the write, 0 when the drive is made and after `reset()`. A write that leaves the phase as it
+  is, or moves it by two, moves nothing, and so does a step at either end; the phase written is the last one all
+  the same. An odd `halfTrack` is between tracks and reads nothing, and so does one above 68 (track 35).
+- The disk turns while the motor bit is set, and stands still, with port A and the sync bit as they are, while it
+  is clear. `position` counts the bytes that have passed the head, from 0: the byte that passes at position `p` is
+  byte `p` modulo the ring's length of the ring under the head.
+- `diskFromD64(bytes)` gives each of the 35 tracks as a ring of GCR
   bytes: for each sector, 5 bytes `$FF`, the header block (10 bytes: `encodeGcr` of `$08`, the checksum, the sector,
   the track, the second and the first id byte, `$0F`, `$0F`), 9 bytes `$55`, 5 bytes `$FF`, the data block (325
   bytes: `encodeGcr` of `$07`, the 256 data bytes, their exclusive-or, `$00`, `$00`) and 9 bytes `$55`. The header's
@@ -125,9 +148,13 @@ pulls a line.
 - A byte passes the head every 26 cycles on tracks 1 to 17, 28 on 18 to 24, 30 on 25 to 30 and 32 on 31 to 35.
   The bit rate the ROM must select (port B bits 6 and 5) is `11`, `10`, `01` and `00` for those four zones. With
   the wrong bit rate, or between tracks, or with no disk, port A reads `$00`, no sync is seen and no byte is ready.
+  The disk turns all the same, a byte's time being the one of the track under the head, 32 cycles past track 35.
+  A byte arrives at the end of the instruction in which its time is up.
 - Sync: bit 7 of port B reads 0 from the second byte of a run of `$FF` until the first other byte arrives. A byte
   that isn't part of a sync run is "ready" as it arrives: the drive calls the CPU's `setOverflow()` if VIA 2's PCR
-  has bits 1 to 3 set (`(pcr & $0E) == $0E`).
+  has bits 1 to 3 set (`(pcr & $0E) == $0E`). The first `$FF` of a run is not part of the sync run: it is ready
+  as it arrives, as the one `$FF` a data block can hold is, and every later `$FF` of the run is not. The byte
+  that ends the run is ready.
 - `encodeGcr` turns each 4 bytes into 5: each nybble, high first, becomes five bits by this table, and the 40 bits
   are packed high bit first.
 
@@ -140,13 +167,16 @@ pulls a line.
 `new Machine({ kernal, basic, chargen, drive, disk, ntsc })`: `drive` is a 1541 ROM image or absent, `disk` a `.d64`
 image or absent.
 
-- `c64` is the computer and `drive` the drive, or `null`. The tests read and set `c64.cpu`, `c64.ram` (the 64 KB
+- `c64` is the computer and `drive` the drive, or `null`: a `Drive1541` with device number 8 on the C64's
+  `bus`, made when `drive` is given, with `diskFromD64(disk)` as its disk when `disk` is given too. The tests
+  read and set `c64.cpu`, `c64.ram` (the 64 KB
   under everything), `c64.read(address)` and `c64.write(address, value)` (memory as the CPU sees it), `c64.vic`
   (the 64 registers as last written), `c64.sid`, `c64.keys`, `c64.rasterLine`, and `drive.cpu`, `drive.ram`,
-  `drive.halfTrack`, `drive.motor` and `drive.led`.
-- The C64 and the drive count the same cycles: `run(cycles)` steps the C64 one instruction at a time and then steps
-  the drive until it has caught up. Bus lines are read as they stand at each step.
-- `reset()` resets both CPUs. `runUntil(test, limit)` runs until `test(machine)` is true, checked after each C64
+  `drive.halfTrack`, `drive.motor`, `drive.led`, `drive.disk` and the rest of the [drive](#drive)'s members.
+- The C64 and the drive count the same cycles: `step()` runs one C64 instruction, calls the drive's `watchBus()`
+  and then steps the drive while its `cycles` are below the C64's. `run(cycles)` and `runUntil` go by `step()`,
+  and so does every helper below. Bus lines are read as they stand at each step.
+- `reset()` resets both machines. `runUntil(test, limit)` runs until `test(machine)` is true, checked after each C64
   instruction, and throws `Error("no ... after <limit> cycles")`, with the screen's text, when `limit` C64 cycles
   pass first.
 - `screenText()` gives the 25 lines of the screen at the address `$0288` names (page `$04` when that byte is 0),
