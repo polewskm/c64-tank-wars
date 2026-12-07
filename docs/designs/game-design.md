@@ -217,12 +217,13 @@ owner ([D12](#decisions)).
   `vendor/vc64web/` and kept apart from the page in an `<iframe>`.
   [ADR-1007](../decisions/1007-the-web-version-embeds-vc64web-vendored-at-a-pinned-commit.md).
 - **D8.** The web version's page offers ROM profiles, each naming a ROM for the emulator's KERNAL, BASIC, character set
-  and 1541 slots. The built-in profiles hold only ROMs the site may serve, vendored with their licences: Free: MEGA65
-  Open ROMs, the default, plays the assembly version, and Your own ROMs holds none. The visitor can replace any slot
-  with a file of their own, kept in the browser for that profile; the page then offers each program whose slots are
-  filled, and warns when only one of KERNAL and BASIC is replaced.
+  and 1541 slots. The built-in profiles hold only ROMs the site may serve, vendored with their licences: Free: Tank
+  Wars ROMs, the default, plays all three programs, Free: MEGA65 Open ROMs plays the assembly version, and Your own
+  ROMs holds none. The visitor can replace any slot with a file of their own, kept in the browser for that profile;
+  the page then offers each program whose slots are filled, and warns when only one of KERNAL and BASIC is replaced.
   [ADR-1008](../decisions/1008-open-roms-boot-the-web-version-and-commodore-roms-come-from-the-visitor.md), amended by
-  [ADR-1015](../decisions/1015-the-web-versions-page-offers-rom-profiles-and-any-slot-takes-the-visitors-own-rom.md).
+  [ADR-1015](../decisions/1015-the-web-versions-page-offers-rom-profiles-and-any-slot-takes-the-visitors-own-rom.md)
+  and [ADR-1016](../decisions/1016-the-site-takes-its-default-roms-from-c64-roms-releases-pinned-by-sha-256.md).
 - **D9.** GitHub Pages serves each version folder at `/<folder>/` and the newest at the root of the custom domain
   the repository's Pages settings name, rebuilt from the newest release's commit by a workflow of its own at each
   release. [ADR-1009](../decisions/1009-github-pages-serves-every-version-folder-rebuilt-at-each-release.md),
@@ -240,6 +241,10 @@ owner ([D12](#decisions)).
 - **D13.** The web version's page steers joystick port 2 from every gamepad and, on a touch screen, from a joystick
   and fire button of its own, sending each change to vc64web as action-script commands.
   [ADR-1014](../decisions/1014-the-page-steers-joystick-port-2-from-its-own-gamepad-and-touch-controls.md).
+- **D14.** The site's default ROMs, the Tank Wars ROMs, are the KERNAL, BASIC, character set and 1541 DOS that
+  NCodeGroup/c64-roms builds and releases under the MIT License: the files of one release, vendored in
+  `vendor/tank-wars-roms/` and pinned by SHA-256. This repository holds no ROM source and builds no ROM.
+  [ADR-1016](../decisions/1016-the-site-takes-its-default-roms-from-c64-roms-releases-pinned-by-sha-256.md).
 
 ## Open Questions
 
