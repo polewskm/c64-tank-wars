@@ -1,10 +1,11 @@
 // Copyright © Marcin Polewski
 // SPDX-License-Identifier: MIT
 
-// Builds the web version into artifacts/site/ (ADR-1007 to ADR-1009, ADR-1011, ADR-1012): each built folder at
-// <folder>/ with its page and programs, the newest folder's page at the root, and once for every page the page's
-// script, styles, fonts and images (from artifacts/web/assets/, which pnpm --dir web build writes), the emulator
-// (vendor/vc64web/), the Open ROMs (vendor/open-roms/), NCode Brand's notices (vendor/brand/) and the photos' credits
+// Builds the web version into artifacts/site/ (ADR-1007 to ADR-1009, ADR-1011, ADR-1012, ADR-1016): each built
+// folder at <folder>/ with its page and programs, the newest folder's page at the root, and once for every page the
+// page's script, styles, fonts and images (from artifacts/web/assets/, which pnpm --dir web build writes), the
+// emulator (vendor/vc64web/), the Tank Wars ROMs with their licence and notices (vendor/tank-wars-roms/), the Open
+// ROMs (vendor/open-roms/), NCode Brand's notices (vendor/brand/) and the photos' credits
 // (vendor/imagery/README.md). The vendored files stay as upstream wrote them, except the emulator's index.html, which
 // gets the changes in EMULATOR_PAGE_CHANGES. Every path is relative, so the site works at the root of any domain.
 //
@@ -22,6 +23,12 @@ export const PAGE_BUILD = 'artifacts/web';
 
 // The programs a version folder can have, in the order the page offers them.
 export const PROGRAM_FILES = ['tankwars.prg', 'tankwars-basic.prg', 'tankwars.d64'];
+
+// The Tank Wars ROMs (ADR-1016): their vendored folder, which is their folder on the site too, and the four ROMs,
+// the licence and the notices the site can't do without.
+export const ROMS_FOLDER = 'tank-wars-roms';
+export const ROM_FILES = ['kernal.rom', 'basic.rom', 'chargen.rom', 'dos1541.rom'];
+export const ROM_NOTICES = ['LICENSE.txt', 'roms/NOTICE.md'];
 
 // The notices the page's NCode Brand files need beside them on the site (ADR-1012): the Apache License 2.0, the
 // copyright notice, the trademark terms and each typeface's SIL Open Font License.
@@ -90,6 +97,12 @@ export function buildSite(root, folders) {
   if (!existsSync(join(root, PAGE_BUILD, 'index.html'))) {
     throw new Error(`${PAGE_BUILD}/index.html doesn't exist: build the page first with pnpm --dir web build`);
   }
+  for (const file of [...ROM_FILES, ...ROM_NOTICES]) {
+    if (!existsSync(join(root, 'vendor', ROMS_FOLDER, ...file.split('/')))) {
+      throw new Error(`vendor/${ROMS_FOLDER}/${file} doesn't exist: download the Tank Wars ROMs with ` +
+        `node tools/vendor.mjs fetch vendor/${ROMS_FOLDER}`);
+    }
+  }
   const site = join(root, SITE);
   rmSync(site, { recursive: true, force: true });
   mkdirSync(site, { recursive: true });
@@ -103,6 +116,7 @@ export function buildSite(root, folders) {
   cpSync(join(root, PAGE_BUILD, 'assets'), join(site, 'assets'), { recursive: true });
   cpSync(join(root, 'vendor', 'vc64web'), join(site, 'vc64web'), { recursive: true });
   cpSync(join(root, 'vendor', 'open-roms'), join(site, 'open-roms'), { recursive: true });
+  cpSync(join(root, 'vendor', ROMS_FOLDER), join(site, ROMS_FOLDER), { recursive: true });
   const emulatorPage = readFileSync(join(root, 'vendor', 'vc64web', 'index.html'), 'utf8');
   writeFileSync(join(site, 'vc64web', 'index.html'), adaptEmulatorPage(emulatorPage));
 

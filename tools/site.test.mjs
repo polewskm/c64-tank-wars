@@ -8,8 +8,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { test } from 'node:test';
 import { listIterations } from './iterations.mjs';
-import { BRAND_NOTICES, PAGE_BUILD, PROGRAM_FILES, SITE, adaptEmulatorPage, renderPage } from './site-build.mjs';
-import { listFiles } from './vendor.mjs';
+import {
+  BRAND_NOTICES, PAGE_BUILD, PROGRAM_FILES, ROM_FILES, ROM_NOTICES, ROMS_FOLDER, SITE, adaptEmulatorPage, renderPage,
+} from './site-build.mjs';
+import { DOWNLOADS, listFiles } from './vendor.mjs';
 
 const root = join(import.meta.dirname, '..');
 const site = join(root, SITE);
@@ -37,6 +39,7 @@ test('the site holds exactly the files the build puts there', () => {
   }
   for (const file of listFiles(join(root, 'vendor', 'vc64web'))) expected.push(`vc64web/${file}`);
   for (const file of listFiles(join(root, 'vendor', 'open-roms'))) expected.push(`open-roms/${file}`);
+  for (const file of listFiles(join(root, 'vendor', ROMS_FOLDER))) expected.push(`${ROMS_FOLDER}/${file}`);
   assert.ok(existsSync(site), `${SITE} is missing: run ./build/build.ps1 first`);
   assert.deepEqual(listFiles(site), expected.sort());
 });
@@ -123,6 +126,23 @@ test('the Open ROMs and their licences are on the site', () => {
   }
 });
 
+test('the Tank Wars ROMs, their licence and their notices are on the site', () => {
+  const sizes = { 'kernal.rom': 8192, 'basic.rom': 8192, 'chargen.rom': 4096, 'dos1541.rom': 16384 };
+  assert.deepEqual(Object.keys(sizes), ROM_FILES);
+  for (const [file, size] of Object.entries(sizes)) {
+    const served = siteFile(`${ROMS_FOLDER}/${file}`);
+    assert.ok(served.equals(readFileSync(join(root, 'vendor', ROMS_FOLDER, file))), `${file} equals the vendored one`);
+    assert.equal(served.length, size, `${file} is ${size} bytes`);
+  }
+  assert.deepEqual(ROM_NOTICES, ['LICENSE.txt', 'roms/NOTICE.md']);
+  for (const file of ROM_NOTICES) {
+    const vendored = readFileSync(join(root, 'vendor', ROMS_FOLDER, ...file.split('/')));
+    assert.ok(siteFile(`${ROMS_FOLDER}/${file}`).equals(vendored), `${file} equals the vendored one`);
+  }
+  assert.ok(siteText(`${ROMS_FOLDER}/LICENSE.txt`).includes('Copyright (c) NCode Group'));
+  assert.ok(siteText(`${ROMS_FOLDER}/roms/NOTICE.md`).includes('(../LICENSE.txt)'), 'the notices link the licence');
+});
+
 test("NCode Brand's notices and the photos' credits are on the site", () => {
   for (const file of BRAND_NOTICES) {
     const vendored = readFileSync(join(root, 'vendor', 'brand', ...file.split('/')));
@@ -138,12 +158,22 @@ test("every built-in ROM profile's ROMs are vendored with their licence, and no 
     for (const path of Object.values(profile.roms)) {
       named.add(path);
       const folder = path.slice(0, path.indexOf('/'));
-      const { files } = JSON.parse(vendorText(`${folder}/vendored.json`));
-      assert.ok(path.slice(folder.length + 1) in files, `${path} is in vendor/${folder}/vendored.json`);
-      assert.ok('LICENSE' in files, `vendor/${folder}/vendored.json lists a LICENSE`);
+      const name = path.slice(folder.length + 1);
+      // A folder of pinned downloads has no vendored.json: DOWNLOADS in tools/vendor.mjs lists its files.
+      const pinned = DOWNLOADS.filter((download) => download.folder === `vendor/${folder}`).map(({ name: n }) => n);
+      let licence = 'LICENSE';
+      if (pinned.length > 0) {
+        licence = 'LICENSE.txt';
+        assert.ok(pinned.includes(name), `${path} is a pinned download of vendor/${folder}`);
+        assert.ok(pinned.includes(licence), `vendor/${folder} pins a ${licence}`);
+      } else {
+        const { files } = JSON.parse(vendorText(`${folder}/vendored.json`));
+        assert.ok(name in files, `${path} is in vendor/${folder}/vendored.json`);
+        assert.ok(licence in files, `vendor/${folder}/vendored.json lists a LICENSE`);
+      }
       const vendored = readFileSync(join(root, 'vendor', ...path.split('/')));
       assert.ok(siteFile(path).equals(vendored), `${path} equals the vendored one`);
-      siteFile(`${folder}/LICENSE`);
+      siteFile(`${folder}/${licence}`);
       siteFile(`${folder}/README.md`);
     }
   }
