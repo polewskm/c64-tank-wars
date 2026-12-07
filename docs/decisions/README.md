@@ -73,11 +73,12 @@ records are indexed in [project-template/](project-template/README.md).
 | [1005](1005-each-iteration-is-a-major-version-with-a-folder-of-its-own.md) | Each iteration is a major version with a folder of its own (amends 1000, 1001) | Accepted (amended by 1006) |
 | [1006](1006-iteration-folders-live-under-src.md) | Iteration folders live under src/ (amends 1005) | Accepted |
 | [1007](1007-the-web-version-embeds-vc64web-vendored-at-a-pinned-commit.md) | The web version embeds vc64web, vendored at a pinned commit | Accepted (amended by 1011) |
-| [1008](1008-open-roms-boot-the-web-version-and-commodore-roms-come-from-the-visitor.md) | Open ROMs boot the web version, and Commodore's ROMs come from the visitor | Accepted (amended by 1011, 1015) |
+| [1008](1008-open-roms-boot-the-web-version-and-commodore-roms-come-from-the-visitor.md) | Open ROMs boot the web version, and Commodore's ROMs come from the visitor | Accepted (amended by 1011, 1015, 1016) |
 | [1009](1009-github-pages-serves-every-version-folder-rebuilt-at-each-release.md) | GitHub Pages serves every version folder, rebuilt at each release | Accepted (amended by 1013) |
 | [1010](1010-each-disk-starts-with-a-basic-v2-menu-from-its-version-folder.md) | Each disk starts with a BASIC V2 menu from its version folder | Accepted |
 | [1011](1011-the-sites-vc64web-page-stays-on-the-site-and-the-games-page-takes-the-visitors-roms.md) | The site's vc64web page stays on the site, and the game's page takes the visitor's ROMs (amends 1007, 1008) | Accepted (amended by 1015) |
 | [1012](1012-the-web-versions-page-is-typescript-react-and-mui-themed-with-ncode-brand.md) | The web version's page is TypeScript, React and MUI, themed with NCode Brand | Accepted |
 | [1013](1013-the-site-is-served-at-the-root-of-its-custom-domain.md) | The site is served at the root of its custom domain (amends 1009) | Accepted |
 | [1014](1014-the-page-steers-joystick-port-2-from-its-own-gamepad-and-touch-controls.md) | The page steers joystick port 2 from its own gamepad and touch controls | Accepted |
-| [1015](1015-the-web-versions-page-offers-rom-profiles-and-any-slot-takes-the-visitors-own-rom.md) | The web version's page offers ROM profiles, and any slot takes the visitor's own ROM (amends 1008, 1011) | Accepted |
+| [1015](1015-the-web-versions-page-offers-rom-profiles-and-any-slot-takes-the-visitors-own-rom.md) | The web version's page offers ROM profiles, and any slot takes the visitor's own ROM (amends 1008, 1011) | Accepted (amended by 1016) |
+| [1016](1016-the-default-roms-are-the-projects-own-built-from-this-repository.md) | The default ROMs are the project's own, built from this repository (amends 1008, 1015) | Accepted |
