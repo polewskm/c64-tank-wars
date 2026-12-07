@@ -276,7 +276,6 @@ export async function fetchDownloads(root, only) {
     mkdirSync(dirname(file), { recursive: true });
     // The bytes are the pinned file: the check above threw unless their SHA-256 is the pin's, and the name is one of
     // DOWNLOADS' constants, so no other data from the network reaches the file system.
-    // codeql[js/http-to-file-access]
     writeFileSync(file, bytes);
   }
 }
