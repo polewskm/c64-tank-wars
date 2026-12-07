@@ -2,7 +2,8 @@
 ; SPDX-License-Identifier: MIT
 ; The 1541's DOS, written from the annexes alone: docs/designs/own-roms/dos1541.md, sections "Hardware", "The ROM's
 ; Start", "The command channel" and "The Main Loop", and docs/designs/own-roms/iec.md. Reset, the main loop, the
-; command channel and the status text are here; everything that touches the serial bus after reset is in bus.asm.
+; command channel and the status text are here; everything that touches the serial bus after reset is in bus.asm and
+; the reading of a sector in disk.asm.
 
         .cpu "6502"
 
@@ -23,6 +24,24 @@ cmd_len         .byte ?
 text_at         .byte ?
 text_len        .byte ?
 blink           .byte ?, ?
+; Reading a sector (disk.asm): the job, the head's track (0 while unknown) and the working variables.
+job_track       .byte ?
+job_sector      .byte ?
+job_buffer      .word ?
+head_track      .byte ?
+seen_sync       .byte ?
+bad_headers     .byte ?
+tries           .byte ?
+attempts        .byte ?
+count           .byte ?
+seek_tmp        .byte ?
+want_2          .byte ?
+want_3          .byte ?
+groups          .byte ?
+src             .word ?
+dst             .word ?
+raw             .fill 5
+codes           .fill 8
         .endv
 
 ; The command's bytes (41 at most) and the status text (31 at most).
@@ -288,6 +307,7 @@ msg_not_ready
 messages_end
 
         .include "bus.asm"
+        .include "disk.asm"
 
         .cerror * > $fffa, "the DOS runs past its vectors"
         .fill $fffa - *, $ff

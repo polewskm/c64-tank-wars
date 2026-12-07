@@ -30,6 +30,22 @@ export function label(name) {
   return labels.get(name);
 }
 
+let dosLabels = null;
+
+// The number a label of artifacts/roms/dos1541.lbl has; throws when there is none.
+export function dosLabel(name) {
+  if (!dosLabels) {
+    try {
+      dosLabels = readLabels(readFileSync(new URL('dos1541.lbl', ROMS), 'utf8'));
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      throw new Error(`artifacts/roms/dos1541.lbl is missing: ${BUILD_HINT}`);
+    }
+  }
+  if (!dosLabels.has(name)) throw new Error(`no label ${name} in artifacts/roms/dos1541.lbl`);
+  return dosLabels.get(name);
+}
+
 function rom(file) {
   try {
     return new Uint8Array(readFileSync(new URL(file, ROMS)));
